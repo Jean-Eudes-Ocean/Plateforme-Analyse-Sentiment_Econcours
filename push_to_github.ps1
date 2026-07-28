@@ -11,7 +11,7 @@
 
 # -- CONFIGURATION - MODIFIEZ CES VALEURS -------------------------------------
 $GITHUB_USERNAME = "Jean-Eudes-Ocean"   # <-- Remplacez ici
-$REPO_NAME       = "Plateforme-Analyse-Sentiment"
+$REPO_NAME       = "Plateforme-Analyse-Sentiment_Econcours"
 $BRANCH          = "main"
 # -----------------------------------------------------------------------------
 
