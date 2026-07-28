@@ -1,0 +1,42 @@
+<div class="login-wrapper">
+  <div class="login-card card">
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" class="brand-icon text-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <h1>Portail Décisionnel</h1>
+      <p>Ministère chargé des E-Services (BF)</p>
+    </div>
+
+    <form (ngSubmit)="onLogin()">
+      <div *ngIf="errorMessage" class="error-msg">
+        {{ errorMessage }}
+      </div>
+
+      <div class="form-group">
+        <label for="email">Adresse Email</label>
+        <input type="email" id="email" name="email" [(ngModel)]="email" class="form-control" placeholder="prenom.nom@gov.bf" required>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" [(ngModel)]="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn-primary w-100" [disabled]="isLoading">
+        <svg *ngIf="!isLoading" xmlns="http://www.w3.org/2000/svg" class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+        </svg>
+        <span *ngIf="!isLoading">Se Connecter</span>
+        <span *ngIf="isLoading">Connexion...</span>
+      </button>
+    </form>
+    
+    <div class="secure-notice">
+      <svg xmlns="http://www.w3.org/2000/svg" class="icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+      Accès restreint et sécurisé.
+    </div>
+  </div>
+</div>

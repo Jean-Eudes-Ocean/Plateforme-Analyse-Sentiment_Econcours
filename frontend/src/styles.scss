@@ -1,0 +1,170 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* Thème Professionnel et Clair - Ministère E-Services */
+:root {
+  /* Couleurs Globales (Light Theme) */
+  --bg-main: #f8fafc;
+  --bg-card: #ffffff;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+
+  /* Accent institutionnel */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+
+  /* Couleurs de Sentiment */
+  --sentiment-pos: #10b981;
+  --sentiment-neu: #f59e0b;
+  --sentiment-neg: #ef4444;
+
+  /* Ombres douces (Shadows) */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* Typographie globale */
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* Composants de base */
+.card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: var(--primary-hover);
+  }
+}
+
+/* Icônes SVG génériques (TRES IMPORTANT POUR LIMITER LA TAILLE) */
+svg.icon,
+svg.logo-icon,
+svg.nav-icon,
+svg.btn-icon,
+svg.kpi-icon {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+}
+
+.text-blue {
+  color: var(--primary);
+}
+
+.text-green {
+  color: var(--sentiment-pos);
+}
+
+.text-red {
+  color: var(--sentiment-neg);
+}
+
+/* Badges de réseaux sociaux et sentiments */
+.platform-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.platform-badge.facebook {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.platform-badge.x {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.sentiment-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.sentiment-badge.positif {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.sentiment-badge.neutre {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.sentiment-badge.négatif {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.sentiment-badge.infos {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Bannière d'erreur */
+.error-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: #fee2e2;
+  color: #991b1b;
+  border-bottom: 1px solid #f87171;
+  text-align: center;
+  padding: 12px;
+  font-weight: 500;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}

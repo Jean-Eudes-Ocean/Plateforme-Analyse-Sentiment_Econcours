@@ -1,0 +1,431 @@
+<div class="app-layout">
+  <!-- Bannière erreur backend -->
+  <div *ngIf="backendError" class="error-banner">
+    <svg xmlns="http://www.w3.org/2000/svg" class="icon" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+    </svg>
+    <span>Erreur de connexion au serveur central (Backend Spring Boot inactif).</span>
+  </div>
+
+  <!-- ══════════════════ TOPBAR ══════════════════ -->
+  <nav class="topbar">
+    <!-- Logo -->
+    <div class="topbar-brand">
+      <svg xmlns="http://www.w3.org/2000/svg" class="brand-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <span class="brand-name">E-Services BF</span>
+      <span class="brand-badge">Admin</span>
+    </div>
+
+    <!-- Navigation links -->
+    <div class="topbar-nav">
+      <a href="/admin" class="topbar-link active">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        Tableau de Bord
+      </a>
+      <a href="/admin/utilisateurs" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        Utilisateurs
+      </a>
+      <a href="/admin/config" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        Configuration
+      </a>
+    </div>
+
+    <!-- Right side : boutons d'action + profil -->
+    <div class="topbar-right">
+
+      <!-- Bouton Annuler (collecte en cours) -->
+      <button *ngIf="scrapeStatus === 'scraping'" class="btn-cancel topbar-btn" (click)="cancelScraping()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        Annuler
+      </button>
+
+      <!-- Bouton Voir les logs (uniquement pendant la collecte) -->
+      <button *ngIf="scrapeStatus === 'scraping' || scrapeStatus === 'importing'" class="btn-secondary topbar-btn" (click)="openLogsModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        Logs
+      </button>
+
+      <!-- Bouton Vider les données -->
+      <button class="btn-danger topbar-btn" (click)="resetData()" [disabled]="scrapeStatus === 'scraping'">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+        Vider
+      </button>
+
+      <!-- Bouton Lancer Collecte -->
+      <button class="btn-primary topbar-btn"
+        (click)="triggerScrape()"
+        [disabled]="scrapeStatus === 'scraping' || scrapeStatus === 'importing' || importingCorpus">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        {{ scrapeStatus === 'scraping' || scrapeStatus === 'importing' ? 'En cours...' : 'Lancer Collecte' }}
+      </button>
+
+      <!-- Profil Admin -->
+      <div class="user-profile" (click)="toggleUserMenu()">
+        <div class="avatar admin-avatar">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="user-info">
+          <span class="user-name">Administrateur</span>
+          <span class="user-role">Admin Système ▾</span>
+        </div>
+        <div class="user-dropdown" *ngIf="showUserMenu" (click)="$event.stopPropagation()">
+          <div class="dropdown-header">
+            <strong>Administrateur</strong>
+            <span>Admin Système</span>
+          </div>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item logout-item" (click)="logout()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Se déconnecter
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Barre de progression (sous le topbar, visible pendant collecte) -->
+  <div *ngIf="scrapeStatus === 'scraping' || scrapeStatus === 'importing'" class="progress-topbar">
+    <div class="progress-topbar-inner">
+      <div class="progress-header">
+        <span class="progress-step">{{ scrapeMessage || 'Collecte en cours...' }}</span>
+        <span class="progress-pct">{{ scrapeProgress }}%</span>
+      </div>
+      
+      <div class="progress-bar-container">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" [style.width.%]="scrapeProgress"></div>
+        </div>
+      </div>
+      
+      <div class="progress-footer">
+        <span class="progress-detail-step">{{ scrapeStep }}</span>
+        <span *ngIf="scrapeCollected > 0" class="progress-counts">{{ scrapeCollected }} / {{ scrapeTarget }} commentaires collectés</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message statut (succès / erreur) -->
+  <div *ngIf="scrapeMessage && scrapeStatus !== 'scraping'" class="status-topbar"
+    [class.status-ok]="scrapeStatus === 'done'"
+    [class.status-error]="scrapeStatus === 'error'">
+    {{ scrapeMessage }}
+  </div>
+
+  <!-- ══════════════════ PAGE CONTENT ══════════════════ -->
+  <main class="page-content">
+
+    <div class="page-heading">
+      <div class="header-titles">
+        <h1 class="page-title">Supervision — Analyse de Sentiment</h1>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Total Publications</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="value">{{ stats?.totalPublications || 0 }}</div>
+        <div class="trend positive">Volume global indexé</div>
+      </div>
+
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Taux de Satisfaction</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div class="value success">{{ calculateSatisfactionRate() }}%</div>
+        <div class="trend">Avis Positifs</div>
+      </div>
+
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Avis Négatifs</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-red" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div class="value danger">{{ getNegativeCount() }}</div>
+        <div class="trend">Requêtes signalées</div>
+      </div>
+
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Module NLP (Python)</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon" [ngClass]="stats?.nlpServiceUp ? 'text-green' : 'text-red'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="value" [class.success]="stats?.nlpServiceUp" [class.danger]="!stats?.nlpServiceUp">
+          {{ stats?.nlpServiceUp ? 'ACTIF' : 'INACTIF' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistiques Administratives (Nouveau) -->
+    <div class="kpi-grid" style="margin-top: 1rem;">
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Configuration de Scrape</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon" [ngClass]="activeConfig?.actif ? 'text-green' : 'text-red'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div class="value" [class.success]="activeConfig?.actif" [class.danger]="!activeConfig?.actif">
+          {{ activeConfig?.actif ? 'ACTIVE' : 'INACTIVE' }}
+        </div>
+        <div class="trend" *ngIf="activeConfig" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block;" [title]="activeConfig.expressionCron + ' | Mots: ' + activeConfig.motsCles">
+          {{ activeConfig.expressionCron }} | {{ activeConfig.motsCles }}
+        </div>
+        <div class="trend" *ngIf="!activeConfig">Non configuré</div>
+      </div>
+
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Connexions Utilisateurs</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        </div>
+        <div class="value">{{ usageStats.connections }}</div>
+        <div class="trend positive">Sur les 30 derniers jours</div>
+      </div>
+
+      <div class="kpi-card card">
+        <div class="kpi-header">
+          <h3>Requêtes API AI</h3>
+          <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="value">{{ usageStats.apiRequests }}</div>
+        <div class="trend">Analyses temps réel</div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+      <div class="chart-card card">
+        <div class="card-header">
+          <h2>Répartition Globale</h2>
+        </div>
+        <div class="chart-container pie-chart" *ngIf="pieChartData.datasets.length > 0">
+          <canvas baseChart [data]="pieChartData" [type]="'doughnut'" [options]="pieChartOptions"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card card">
+        <div class="card-header">
+          <h2>Volume par Source</h2>
+        </div>
+        <div class="chart-container pie-chart" *ngIf="sourceChartData.datasets.length > 0">
+          <canvas baseChart [data]="sourceChartData" [type]="'doughnut'" [options]="pieChartOptions"></canvas>
+        </div>
+        <div *ngIf="sourceChartData.datasets.length === 0" style="padding:20px;text-align:center;color:#94a3b8">Aucune donnée source</div>
+      </div>
+    </div>
+
+    <!-- Charts temporels -->
+    <div class="charts-grid" style="margin-top: 1.5rem;">
+      <div class="chart-card card" style="grid-column: span 2;">
+        <div class="card-header">
+          <h2>Évolution du Volume de Collecte</h2>
+        </div>
+        <div class="chart-container" style="height: 300px;" *ngIf="lineChartData.datasets.length > 0">
+          <canvas baseChart [data]="lineChartData" [type]="'line'" [options]="lineChartOptions"></canvas>
+        </div>
+        <div *ngIf="lineChartData.datasets.length === 0" style="padding:40px;text-align:center;color:#94a3b8">Aucune donnée temporelle</div>
+      </div>
+    </div>
+
+    <!-- Remontées récentes -->
+    <div class="recent-section card">
+      <div class="card-header">
+        <h2>Remontées <span class="pub-count" *ngIf="totalElements > 0">({{ totalElements }} au total)</span></h2>
+      </div>
+
+      <div *ngIf="recentPublications.length === 0" class="empty-state" style="padding: 48px;">
+        Aucune donnée disponible. Lancez une collecte.
+      </div>
+
+      <!-- Groupes par date -->
+      <div *ngFor="let group of groupedPublications; trackBy: trackByGroup">
+        <div class="date-separator">
+          <span class="date-label">
+            <span *ngIf="group.isToday" class="today-dot"></span>
+            {{ group.label }}
+            <span class="group-count">({{ group.publications.length }})</span>
+          </span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Statut</th>
+                <th>Date Pub.</th>
+                <th>Plateforme</th>
+                <th>Service</th>
+                <th>Expressions</th>
+                <th>Sentiment</th>
+                <th>Confiance</th>
+                <th>Heure Collecte</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let pub of group.publications; trackBy: trackByPub" [class.row-new]="pub.isNew">
+                <td>
+                  <span class="badge-new" *ngIf="pub.isNew">● NOUVEAU</span>
+                  <span class="badge-old" *ngIf="!pub.isNew">—</span>
+                </td>
+                <td style="font-size: 0.8rem; color: #475569; white-space: nowrap;">
+                  {{ pub.datePublication ? (pub.datePublication | date:'dd/MM/yy') : 'N/A' }}
+                </td>
+                <td><span class="platform-badge" [class]="pub.plateforme.toLowerCase()">{{ pub.plateforme }}</span></td>
+                <td class="service-name">{{ pub.service }}</td>
+                <td class="text-excerpt">"{{ pub.contenu }}"</td>
+                <td><span class="sentiment-badge" [class]="pub.polarite.toLowerCase()">{{ pub.polarite }}</span></td>
+                <td class="confidence-score">{{ (pub.scoreConfiance * 100).toFixed(0) }}%</td>
+                <td class="date-col">{{ pub.dateCollecte | date:'HH:mm' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Actions de fin de tableau -->
+      <div class="load-more-container" style="display: flex; gap: 16px; justify-content: center; align-items: center;">
+        <button *ngIf="hasMore || isLoadingMore" class="btn-load-more" (click)="loadMorePublications()" [disabled]="isLoadingMore">
+          <svg *ngIf="!isLoadingMore" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="margin-right: 6px; vertical-align: middle;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+          <span class="spinner-sm" *ngIf="isLoadingMore"></span>
+          {{ isLoadingMore ? 'Chargement...' : 'Afficher 20 de plus' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Analyse Manuelle -->
+    <div class="recent-section card" style="margin-top: 1.5rem;">
+      <div class="card-header">
+        <h2>Tester l'IA manuellement</h2>
+      </div>
+      <div style="padding: 1.5rem;">
+        <div style="display: flex; gap: 1rem; align-items: flex-start;">
+          <textarea
+            [(ngModel)]="manualText"
+            placeholder="Saisir un commentaire d'usager pour analyser son sentiment..."
+            rows="3"
+            style="flex:1; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.9rem; resize: vertical; font-family: inherit;"
+          ></textarea>
+          <button class="btn-primary" (click)="analyzeManualText()" [disabled]="manualLoading || !manualText.trim()" style="padding: 0.75rem 1.5rem; white-space: nowrap;">
+            {{ manualLoading ? 'Analyse...' : 'Analyser' }}
+          </button>
+        </div>
+        <div *ngIf="manualResult" style="margin-top: 1rem; padding: 1rem; background: #f8fafc; border-radius: 0.5rem; border-left: 4px solid"
+          [style.border-left-color]="manualResult.sentiment === 'POSITIF' ? '#10b981' : manualResult.sentiment === 'NEGATIF' ? '#ef4444' : '#f59e0b'">
+          <div *ngIf="manualResult.error" style="color: #ef4444;">{{ manualResult.error }}</div>
+          <div *ngIf="!manualResult.error">
+            <strong>Sentiment :</strong>
+            <span class="sentiment-badge" [class]="manualResult.sentiment?.toLowerCase()" style="margin-left: 0.5rem;">{{ manualResult.sentiment }}</span>
+            <span style="margin-left: 1rem; color: #64748b; font-size: 0.85rem;">Confiance : {{ ((manualResult.confidence || 0) * 100).toFixed(0) }}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Modal de configuration de la collecte -->
+<div class="modal-overlay" *ngIf="showScrapeModal">
+  <div class="modal-content" style="max-width: 500px;">
+    <h2>Configurer la Collecte</h2>
+    <p style="color: #64748b; margin-bottom: 20px; font-size: 0.95rem;">
+      Définissez les paramètres de la collecte avant de la lancer en tâche de fond.
+    </p>
+
+    <div class="form-group" style="display:none;">
+      <label>E-Service ciblé</label>
+      <input type="text" [(ngModel)]="scrapeParams.eservice" class="form-control" disabled>
+    </div>
+
+    <div class="form-group">
+      <label>Période de collecte</label>
+      <select [(ngModel)]="scrapeParams.sinceDays" class="form-control">
+        <option [ngValue]="0">Toute la période (Sans limite)</option>
+        <option [ngValue]="7">Les 7 derniers jours</option>
+        <option [ngValue]="30">Le mois passé (30 derniers jours)</option>
+        <option [ngValue]="180">Les 6 derniers mois</option>
+        <option [ngValue]="365">L'année passée (365 jours)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Objectif total (Target)</label>
+      <input type="number" [(ngModel)]="scrapeParams.target" class="form-control" placeholder="Ex: 500">
+      <small style="color:#94a3b8; font-size:0.8rem;">Nombre de commentaires espérés au total.</small>
+    </div>
+
+    <div style="display: flex; gap: 15px;">
+      <div class="form-group" style="flex: 1;">
+        <label>Max Posts / Page</label>
+        <input type="number" [(ngModel)]="scrapeParams.maxPosts" class="form-control">
+      </div>
+      <div class="form-group" style="flex: 1;">
+        <label>Max Commentaires / Post</label>
+        <input type="number" [(ngModel)]="scrapeParams.maxComments" class="form-control">
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top: 25px; display:flex; justify-content:flex-end; gap:12px;">
+      <button class="btn-cancel" (click)="showScrapeModal = false" style="padding: 10px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: white; cursor: pointer; color: #475569; font-weight:500;">Annuler</button>
+      <button class="btn-primary" (click)="startScraping()" style="padding: 10px 20px; border-radius: 8px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight:500;">Lancer la collecte</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Logs -->
+<div class="modal-overlay" *ngIf="showLogsModal">
+  <div class="modal-content logs-modal">
+    <div class="modal-header">
+      <h2>Logs en direct (Arrière-plan)</h2>
+      <button class="close-btn" (click)="closeLogsModal()">×</button>
+    </div>
+    <div class="modal-body" style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 8px; font-family: monospace; max-height: 400px; overflow-y: auto; white-space: pre-wrap; font-size: 0.85rem;">
+      {{ scrapeLogs }}
+    </div>
+    <div class="modal-footer" style="margin-top: 15px; display: flex; justify-content: flex-end;">
+      <button class="btn-cancel" (click)="closeLogsModal()" style="border: 1px solid #ddd; background: transparent; color: #555; padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: all 0.2s;">Fermer</button>
+    </div>
+  </div>
+</div>

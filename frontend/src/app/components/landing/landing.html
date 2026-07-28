@@ -1,0 +1,263 @@
+<!-- ══════════════ LANDING PAGE ══════════════ -->
+<div class="landing-wrapper">
+
+  <!-- ── NAVBAR ─────────────────────────────── -->
+  <nav class="landing-nav">
+    <div class="nav-brand">
+      <div class="nav-logo">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+      <div>
+        <span class="nav-title">e-Concours Analytics</span>
+        <span class="nav-sub">Plateforme d'Analyse de Sentiment</span>
+      </div>
+    </div>
+    <button class="nav-cta" (click)="goToLogin()">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+      </svg>
+      Se connecter
+    </button>
+  </nav>
+
+  <!-- ── HERO ───────────────────────────────── -->
+  <section class="hero-section">
+    <!-- Animated background orbs -->
+    <div class="hero-orb orb-1"></div>
+    <div class="hero-orb orb-2"></div>
+    <div class="hero-orb orb-3"></div>
+
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Portail Décisionnel — Ministère des Serviteurs du Peuple · Burkina Faso
+      </div>
+
+      <h1 class="hero-title">
+        Comprendre les citoyens,<br>
+        <span class="gradient-text">décider avec intelligence</span>
+      </h1>
+
+      <p class="hero-desc">
+        Plateforme gouvernementale d'analyse de sentiment basée sur l'IA pour surveiller,
+        analyser et agir sur les retours citoyens concernant la plateforme e-Concours.
+      </p>
+
+      <div class="hero-actions">
+        <button class="btn-hero-primary" (click)="goToLogin()">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Accéder au tableau de bord
+        </button>
+        <a href="#features" class="btn-hero-secondary">
+          Découvrir les fonctionnalités
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </a>
+      </div>
+
+      <!-- Sentiment preview pills -->
+      <div class="sentiment-pills">
+        <div class="pill pill-pos">
+          <span class="pill-dot"></span>
+          Positif · 38%
+        </div>
+        <div class="pill pill-neu">
+          <span class="pill-dot"></span>
+          Neutre · 27%
+        </div>
+        <div class="pill pill-neg">
+          <span class="pill-dot"></span>
+          Négatif · 22%
+        </div>
+        <div class="pill pill-info">
+          <span class="pill-dot"></span>
+          Infos · 13%
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero visual / mock dashboard -->
+    <div class="hero-visual">
+      <div class="dashboard-mock">
+        <div class="mock-header">
+          <div class="mock-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span class="mock-title-bar">Tableau de Bord — e-Concours Analytics</span>
+        </div>
+        <div class="mock-body">
+          <!-- KPI Row -->
+          <div class="mock-kpi-row">
+            <div class="mock-kpi">
+              <div class="mock-kpi-label">Publications</div>
+              <div class="mock-kpi-val blue">24 891</div>
+            </div>
+            <div class="mock-kpi">
+              <div class="mock-kpi-label">Satisfaction</div>
+              <div class="mock-kpi-val green">72.4%</div>
+            </div>
+            <div class="mock-kpi">
+              <div class="mock-kpi-label">Négatifs</div>
+              <div class="mock-kpi-val red">5 238</div>
+            </div>
+            <div class="mock-kpi">
+              <div class="mock-kpi-label">NLP</div>
+              <div class="mock-kpi-val green">ACTIF</div>
+            </div>
+          </div>
+
+          <!-- Mock chart bars -->
+          <div class="mock-chart-area">
+            <div class="mock-chart-title">Évolution Temporelle des Sentiments</div>
+            <div class="mock-bars">
+              <div class="mock-bar-group" *ngFor="let h of barHeights">
+                <div class="mock-bar pos" [style.height.%]="h * 0.5"></div>
+                <div class="mock-bar neg" [style.height.%]="h * 0.25"></div>
+                <div class="mock-bar info" [style.height.%]="h * 0.15"></div>
+              </div>
+            </div>
+            <div class="mock-chart-legend">
+              <span class="legend-item pos">● Positif</span>
+              <span class="legend-item neg">● Négatif</span>
+              <span class="legend-item inf">● Infos</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── STATS BAND ─────────────────────────── -->
+  <section class="stats-band">
+    <div class="stats-inner">
+      <div class="stat-item" *ngFor="let s of stats">
+        <div class="stat-value">{{ s.value }}</div>
+        <div class="stat-label">{{ s.label }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ───────────────────────────── -->
+  <section class="features-section" id="features">
+    <div class="section-header">
+      <div class="section-badge">Fonctionnalités</div>
+      <h2 class="section-title">Tout ce dont vous avez besoin<br>pour piloter la plateforme e-Concours</h2>
+      <p class="section-desc">Une suite d'outils analytiques puissants conçus pour les décideurs gouvernementaux.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card" *ngFor="let f of features; let i = index">
+        <div class="feature-icon-wrap" [ngClass]="'icon-style-' + (i % 3)">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="f.icon" />
+          </svg>
+        </div>
+        <h3 class="feature-title">{{ f.title }}</h3>
+        <p class="feature-desc">{{ f.desc }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ──────────────────────── -->
+  <section class="how-section">
+    <div class="section-header">
+      <div class="section-badge">Processus</div>
+      <h2 class="section-title">Comment ça fonctionne ?</h2>
+    </div>
+
+    <div class="steps-row">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <h3>Collecte Automatique</h3>
+        <p>Le scraper Python parcourt les réseaux sociaux pour collecter les avis citoyens liés à la plateforme
+          e-concours.</p>
+      </div>
+      <div class="step-connector">
+        <div class="connector-line"></div>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <h3>Analyse IA (NLP)</h3>
+        <p>Le modèle NLP classifie automatiquement chaque publication en Positif, Neutre, Négatif ou Infos.</p>
+      </div>
+      <div class="step-connector">
+        <div class="connector-line"></div>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <h3>Visualisation & Décision</h3>
+        <p>Les décideurs accèdent aux tableaux de bord pour analyser les tendances et prendre des actions ciblées.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CTA BANNER ────────────────────────── -->
+  <section class="cta-section">
+    <div class="cta-orb cta-orb-1"></div>
+    <div class="cta-orb cta-orb-2"></div>
+    <div class="cta-content">
+      <h2>Prêt à analyser les retours citoyens ?</h2>
+      <p>Connectez-vous pour accéder au tableau de bord et commencer votre analyse.</p>
+      <button class="btn-cta" (click)="goToLogin()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+        </svg>
+        Accéder au Portail
+      </button>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ─────────────────────────────── -->
+  <footer class="landing-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span>e-Concours Analytics</span>
+      </div>
+      <p class="footer-copy">© 2025 Ministère chargé des E-Services — Burkina Faso. Accès restreint et sécurisé.</p>
+      <div class="footer-secure">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        </svg>
+        Données protégées — Usage gouvernemental exclusif
+      </div>
+    </div>
+  </footer>
+
+</div>

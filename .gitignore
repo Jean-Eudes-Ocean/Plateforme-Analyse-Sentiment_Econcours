@@ -1,0 +1,72 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# .gitignore — Plateforme Analyse Sentiment e-Services BF
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── Variables d'environnement (contiennent des secrets) ──────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─────────────────────────────────────────────────────────────────────────────
+# FRONTEND (Angular)
+# ─────────────────────────────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/cache/
+frontend/.env
+
+# ─────────────────────────────────────────────────────────────────────────────
+# BACKEND (Java / Maven)
+# ─────────────────────────────────────────────────────────────────────────────
+backend/target/
+backend/*.jar
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PYTHON / SCRAPER
+# ─────────────────────────────────────────────────────────────────────────────
+sentiment-scraper/venv/
+sentiment-scraper/.venv/
+sentiment-scraper/__pycache__/
+sentiment-scraper/**/__pycache__/
+sentiment-scraper/**/*.pyc
+sentiment-scraper/**/*.pyo
+sentiment-scraper/**/*.pyd
+
+# Données collectées (générées à l'exécution, trop lourdes)
+sentiment-scraper/data/raw/
+sentiment-scraper/data/processed/
+sentiment-scraper/data/reports/
+sentiment-scraper/data/logs/
+
+# Cookies de session (sensibles)
+sentiment-scraper/cookies.json
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MODÈLES ML (fichiers volumineux — utiliser Git LFS si nécessaire)
+# ─────────────────────────────────────────────────────────────────────────────
+# Décommentez la ligne suivante si vous ne voulez PAS versionner le modèle :
+# sentiment-scraper/models/*.pkl
+
+# ─────────────────────────────────────────────────────────────────────────────
+# IDEs & Éditeurs
+# ─────────────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─────────────────────────────────────────────────────────────────────────────
+# OS
+# ─────────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DOCKER
+# ─────────────────────────────────────────────────────────────────────────────
+# Les volumes Docker sont gérés en dehors du repo

@@ -1,0 +1,123 @@
+<div class="app-layout">
+
+  <!-- ══════════════════ TOPBAR ══════════════════ -->
+  <nav class="topbar">
+    <div class="topbar-brand">
+      <svg xmlns="http://www.w3.org/2000/svg" class="brand-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+      <span class="brand-name">E-Services BF</span>
+      <span class="brand-badge">Admin</span>
+    </div>
+
+    <div class="topbar-nav">
+      <a href="/admin" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        Tableau de Bord
+      </a>
+      <a href="/admin/utilisateurs" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        Utilisateurs
+      </a>
+      <a href="/admin/config" class="topbar-link active">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        Configuration
+      </a>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Pas d'action rapide ici pour config -->
+    </div>
+  </nav>
+
+  <!-- ══════════════════ PAGE CONTENT ══════════════════ -->
+  <main class="page-content">
+
+    <div class="page-heading">
+      <div>
+        <h1 class="page-title">Configuration de la Collecte</h1>
+      </div>
+    </div>
+
+    <div *ngIf="error" class="error-banner" style="margin-bottom: 20px;">{{ error }}</div>
+    <div *ngIf="successMsg" class="success-banner" style="margin-bottom: 20px;">{{ successMsg }}</div>
+
+    <div *ngIf="loading" style="text-align: center; padding: 40px; color: #64748b;">
+      Chargement de la configuration...
+    </div>
+
+    <!-- Configuration E-Concours unique -->
+    <div class="config-single" *ngIf="!loading && configurations.length > 0" style="max-width: 600px; margin: 0 auto;">
+      <div class="config-card card" style="padding: 24px;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <h2 style="font-size: 1.25rem; font-weight: 600; margin: 0; color: var(--text-main);">Paramètres E-Concours</h2>
+          <span class="status-badge" [class.active]="configurations[0].actif" [class.inactive]="!configurations[0].actif"
+            (click)="toggleActif(configurations[0])" style="cursor: pointer;" title="Cliquer pour activer/désactiver">
+            {{ configurations[0].actif ? 'Collecte Active' : 'Collecte Inactive' }}
+          </span>
+        </div>
+
+        <div class="card-body">
+          <form (ngSubmit)="saveConfig(configurations[0])">
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Mots-clés (séparés par des virgules)</label>
+              <textarea
+                class="form-input"
+                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-family: inherit; resize: vertical;"
+                [(ngModel)]="configurations[0].motsCles"
+                name="motsCles"
+                rows="4"
+                required
+                [disabled]="!configurations[0].actif"
+                placeholder="ex: econcours, concours fonction publique, inscription en ligne">
+              </textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">URLs cibles (Groupes, Pages, Profils)</label>
+              <textarea
+                class="form-input"
+                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-family: inherit; resize: vertical;"
+                [(ngModel)]="configurations[0].urlsCibles"
+                name="urlsCibles"
+                rows="3"
+                [disabled]="!configurations[0].actif"
+                placeholder="ex: https://facebook.com/groups/..., https://twitter.com/...">
+              </textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Fréquence de collecte (Expression Cron)</label>
+              <input
+                type="text"
+                class="form-input"
+                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-family: inherit;"
+                [(ngModel)]="configurations[0].expressionCron"
+                name="expressionCron"
+                required
+                [disabled]="!configurations[0].actif"
+                placeholder="0 0 * * 5">
+              <small style="color: #64748b; font-size: 0.8rem; display: block; margin-top: 6px;">
+                Format: minute, heure, jour, mois, jour_semaine. Par défaut: 0 0 * * 5 (Chaque vendredi à minuit).
+              </small>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn-primary" [disabled]="!configurations[0].actif" style="padding: 10px 20px;">
+                Enregistrer la configuration
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

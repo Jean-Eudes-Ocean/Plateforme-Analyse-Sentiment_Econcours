@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: sentiment_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: sentiment_db
+    ports:
+      - "5433:5432" # Map to 5433 on host to avoid conflict if 5432 is in use locally
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - sentiment-network
+
+  nlp-api:
+    build: 
+      context: ./sentiment-scraper
+      dockerfile: Dockerfile
+    container_name: sentiment_nlp_api
+    ports:
+      - "5000:5000"
+    environment:
+      - APIFY_TOKEN=${APIFY_TOKEN:-} # On pourra passer le token dans un fichier .env à la racine
+    networks:
+      - sentiment-network
+    volumes:
+      - ./sentiment-scraper/models:/app/models
+      - ./sentiment-scraper/data:/app/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sentiment_backend
+    depends_on:
+      - db
+      - nlp-api
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/sentiment_db
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=root
+      - NLP_SERVICE_URL=http://nlp-api:5000
+    networks:
+      - sentiment-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: sentiment_frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - sentiment-network
+
+networks:
+  sentiment-network:
+    driver: bridge
+
+volumes:
+  pgdata:

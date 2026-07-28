@@ -1,0 +1,23 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# requirements.txt — Module de scraping e-services
+# Plateforme d'analyse de sentiment : e-Concours / ALIAS / SADINA
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Scraping via API Apify (Contournement des blocages réseaux sociaux) ──────
+apify-client==1.6.2         # Client officiel Apify pour exécuter les Actors
+python-dotenv==1.0.1        # Chargement de variables d'environnement (.env)
+
+# ── Nettoyage NLP & prétraitement ────────────────────────────────────────────
+langdetect==1.0.9           # Détection de langue (fr/ar/en)
+# Optionnel : pip install polyglot pour langues multiples (arabe dialectal)
+
+# ── Sauvegarde et manipulation des données ────────────────────────────────────
+pandas==2.2.2               # DataFrames (lecture/écriture CSV, exports Excel)
+openpyxl==3.1.5             # Export Excel (.xlsx) depuis pandas
+
+# ── Planification automatique ─────────────────────────────────────────────────
+schedule==1.2.1             # Tâches périodiques (toutes les N heures)
+
+# ── Logging et utilitaires ────────────────────────────────────────────────────
+python-dotenv==1.0.1        # Chargement de variables d'environnement (.env)
+tqdm==4.66.4                # Barres de progression (pour la collecte en lot)
