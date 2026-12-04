@@ -1,25 +1,39 @@
-import { Component, OnInit, inject, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../api.service';
 import { AuthService } from '../../auth.service';
+import { ThemeService } from '../../theme.service';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, BaseChartDirective],
+  imports: [CommonModule, FormsModule, BaseChartDirective, RouterModule],
   templateUrl: './admin-dashboard.html',
   styleUrls: ['./admin-dashboard.scss']
 })
-export class AdminDashboardComponent implements OnInit {
+export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   private apiService = inject(ApiService);
   private authService = inject(AuthService);
+  public themeService = inject(ThemeService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+
+  isLiveConnected: boolean = false;
+  private sseSub: any = null;
+
+  get isDarkMode(): boolean {
+    return this.themeService.isDark();
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+    this.updateChartThemes(this.isDarkMode);
+  }
 
   showUserMenu: boolean = false;
 
@@ -34,11 +48,13 @@ export class AdminDashboardComponent implements OnInit {
   activeConfig: any = null;
   usageStats = { connections: 0, apiRequests: 0 };
   scrapeMessage: string = '';
-  scrapeStatus: 'idle' | 'scraping' | 'importing' | 'done' | 'error' = 'idle';
+  scrapeStatus: 'idle' | 'running' | 'scraping' | 'importing' | 'done' | 'error' = 'idle';
+  budgetEpuise: boolean = false;
+  planificationSuspendue: boolean = false;
   importingCorpus: boolean = false;
   backendError: boolean = false;
 
-  // Progression de la collecte
+  // Progression de la collecte (temps réel via SSE uniquement)
   scrapeProgress: number = 0;
   scrapeCollected: number = 0;
   scrapeTarget: number = 0;
@@ -50,23 +66,7 @@ export class AdminDashboardComponent implements OnInit {
   manualLoading: boolean = false;
   exportingAnnotation: boolean = false;
 
-  // Modal de configuration de collecte
-  showScrapeModal: boolean = false;
-  scrapeParams = {
-    target:      500,
-    maxPosts:    200,
-    maxComments: 200,
-    eservice:    'e-Concours',
-    sinceDays:   0
-  };
-
-  // Logs modal
-  showLogsModal: boolean = false;
-  scrapeLogs: string = '';
-  logsInterval: any;
-
   // Graphiques
-  private pollingInterval: any = null;
 
   // ─── Doughnut Chart (Sentiment Global) ────────────────────────────────────
   public pieChartOptions: ChartConfiguration<'doughnut'>['options'] = {
@@ -109,6 +109,85 @@ export class AdminDashboardComponent implements OnInit {
 
   ngOnInit() {
     this.loadDashboardData();
+    this.loadScrapeBannerState();
+    this.themeService.isDarkMode$.subscribe(isDark => {
+      this.updateChartThemes(isDark);
+    });
+    this.connectSse();
+  }
+
+  loadScrapeBannerState() {
+    this.apiService.getScrapeStatus().subscribe({
+      next: (st: any) => {
+        this.budgetEpuise = Boolean(st?.budgetEpuise);
+        this.planificationSuspendue = Boolean(st?.planificationSuspendue);
+        const s = (st?.status || '').toUpperCase();
+        if (s === 'RUNNING') {
+          this.scrapeStatus = 'running';
+          this.scrapeMessage = st?.message || '';
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
+  }
+
+  ngOnDestroy() {
+    if (this.sseSub) {
+      this.sseSub.unsubscribe();
+    }
+  }
+
+  connectSse() {
+    try {
+      this.sseSub = this.apiService.getServerSentEvents().subscribe({
+        next: (msg: any) => {
+          this.isLiveConnected = true;
+          if (msg && msg.event === 'data_updated') {
+            this.loadDashboardData();
+            this.loadScrapeBannerState();
+          } else if (msg && msg.event === 'schedule_suspended') {
+            this.planificationSuspendue = true;
+          } else if (msg && msg.event === 'scrape_status') {
+            const rawStatus = (msg.data?.status || '').toUpperCase();
+            if (rawStatus === 'RUNNING') {
+              this.scrapeStatus = 'running';
+            } else if (rawStatus === 'DONE') {
+              this.scrapeStatus = 'done';
+              this.scrapeProgress = 100;
+              this.loadDashboardData();
+            } else if (rawStatus === 'ERROR') {
+              this.scrapeStatus = 'error';
+            } else if (rawStatus === 'IDLE' || rawStatus === 'CANCELLED') {
+              this.scrapeStatus = 'idle';
+            }
+
+            if (msg.data?.message) this.scrapeMessage = msg.data.message;
+            if (msg.data?.step) this.scrapeStep = msg.data.step;
+            if (msg.data?.progress !== undefined && msg.data?.progress !== null) {
+              this.scrapeProgress = Number(msg.data.progress);
+            }
+            if (msg.data?.collected !== undefined && msg.data?.collected !== null) {
+              this.scrapeCollected = Number(msg.data.collected);
+            }
+            if (msg.data?.target) {
+              this.scrapeTarget = Number(msg.data.target);
+            }
+          }
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.isLiveConnected = false;
+          this.cdr.markForCheck();
+        }
+      });
+    } catch (e) {
+      this.isLiveConnected = false;
+    }
+  }
+
+  isScrapingActive(): boolean {
+    return this.scrapeStatus === 'running' || this.scrapeStatus === 'scraping' || this.scrapeStatus === 'importing';
   }
 
   toggleUserMenu() {
@@ -291,83 +370,9 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   // Ouvre le modal de configuration avant de lancer
-  openScrapeModal() {
-    this.showScrapeModal = true;
-  }
-
-  closeScrapeModal() {
-    this.showScrapeModal = false;
-  }
-
-  // Bouton "Actualiser" dans la sidebar (alias pour compatibilité HTML existant)
-  triggerScrape() {
-    this.openScrapeModal();
-  }
-
-  // Lance le scraping avec les paramètres du formulaire (appelé depuis le modal)
-  startScraping() {
-    this.showScrapeModal = false;
-    this.scrapeStatus = 'scraping';
-    this.scrapeMessage = 'Démarrage de la collecte...';
-    this.cdr.markForCheck();
-
-    this.apiService.triggerScraping(this.scrapeParams).subscribe({
-      next: (res: any) => {
-        // Le backend a accepté la requête, on commence le polling
-        this.scrapeMessage = res.message || 'Collecte démarrée en arrière-plan...';
-        this.cdr.markForCheck();
-        this.startStatusPolling();
-      },
-      error: (err: any) => {
-        this.scrapeStatus = 'error';
-        this.scrapeMessage = err.error?.error || 'Erreur : Impossible de lancer le scraping.';
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  // Polls /api/scrape/status toutes les 3 secondes
-  startStatusPolling() {
-    this.stopStatusPolling();
-    this.pollingInterval = setInterval(() => {
-      this.apiService.getScrapeStatus().subscribe({
-        next: (status: any) => {
-          this.scrapeMessage = status.message || '';
-          if (status.status === 'DONE') {
-            this.scrapeStatus = 'done';
-            this.scrapeProgress = 100;
-            this.stopStatusPolling();
-            this.loadDashboardData(); // Recharger les stats
-            setTimeout(() => {
-              this.scrapeStatus = 'idle';
-              this.scrapeMessage = '';
-              this.scrapeProgress = 0;
-              this.scrapeCollected = 0;
-              this.cdr.markForCheck();
-            }, 8000);
-          } else if (status.status === 'ERROR') {
-            this.scrapeStatus = 'error';
-            this.stopStatusPolling();
-          } else {
-            this.scrapeStatus = 'scraping';
-            // Mettre à jour la progression
-            this.scrapeProgress = status.progress || 0;
-            this.scrapeCollected = status.collected || 0;
-            this.scrapeTarget = status.target || this.scrapeParams.target;
-            this.scrapeStep = status.step || '';
-          }
-          this.cdr.markForCheck();
-        },
-        error: () => this.stopStatusPolling()
-      });
-    }, 3000);
-  }
-
-  stopStatusPolling() {
-    if (this.pollingInterval) {
-      clearInterval(this.pollingInterval);
-      this.pollingInterval = null;
-    }
+  // Lance une collecte incrémentale directe ou ouvre la supervision Collecte
+  startQuickCollect() {
+    this.router.navigate(['/admin/collecte']);
   }
 
   // Réinitialiser la base de données (publications + analyses)
@@ -399,7 +404,6 @@ export class AdminDashboardComponent implements OnInit {
   cancelScraping() {
     this.apiService.cancelScraping().subscribe({
       next: (res: any) => {
-        this.stopStatusPolling();
         this.scrapeStatus = 'idle';
         this.scrapeMessage = res.message || 'Collecte annulée.';
         this.scrapeProgress = 0;
@@ -409,7 +413,6 @@ export class AdminDashboardComponent implements OnInit {
         setTimeout(() => { this.scrapeMessage = ''; this.cdr.markForCheck(); }, 4000);
       },
       error: () => {
-        this.stopStatusPolling();
         this.scrapeStatus = 'idle';
         this.cdr.markForCheck();
       }
@@ -466,19 +469,6 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
-  openLogsModal() {
-    this.showLogsModal = true;
-    this.fetchLogs();
-    this.logsInterval = setInterval(() => {
-      if (this.showLogsModal) this.fetchLogs();
-    }, 3000);
-  }
-
-  closeLogsModal() {
-    this.showLogsModal = false;
-    if (this.logsInterval) clearInterval(this.logsInterval);
-  }
-
   trackByGroup(index: number, group: any): string {
     return group.label;
   }
@@ -509,14 +499,86 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
-  fetchLogs() {
-    this.apiService.getScrapeLogs().subscribe({
-      next: (res: any) => {
-        this.scrapeLogs = res.logs || 'Aucun log disponible.';
-        this.cdr.markForCheck();
-      },
-      error: () => {}
-    });
+  hasAspect(sujet: string, polarite?: string): boolean {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'NEUTRE') return false;
+    if (!sujet || sujet === 'GENERAL') {
+      return pol === 'NEGATIF';
+    }
+    return true;
+  }
+
+  getAspectIcon(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'POSITIF') return '✨';
+    if (pol === 'INFOS') return 'ℹ️';
+    switch (sujet) {
+      case 'PAIEMENT': return '💳';
+      case 'RECEPISSE': return '📄';
+      case 'SERVEUR_PERF': return '⚡';
+      case 'DOSSIER_CRITERES': return '📁';
+      case 'INFORMATION_DATES': return '📢';
+      default: return '⚠️';
+    }
+  }
+
+  formatSujet(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (!sujet || sujet === 'GENERAL') {
+      return pol === 'NEGATIF' ? 'Plainte générale' : '—';
+    }
+    let label = sujet;
+    switch (sujet) {
+      case 'PAIEMENT': label = 'Paiement (792F)'; break;
+      case 'RECEPISSE': label = 'Récépissé'; break;
+      case 'SERVEUR_PERF': label = 'Serveur / Lenteur'; break;
+      case 'DOSSIER_CRITERES': label = 'Dossiers / Critères'; break;
+      case 'INFORMATION_DATES': label = 'Dates / Calendrier'; break;
+      default: label = sujet;
+    }
+    if (pol === 'NEGATIF') return label;
+    if (pol === 'INFOS') return `Info : ${label}`;
+    if (pol === 'POSITIF') return `Succès : ${label}`;
+    return label;
+  }
+
+  getAspectBadgeClass(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'POSITIF') return 'aspect-positif';
+    if (pol === 'INFOS') return 'aspect-infos';
+    switch (sujet) {
+      case 'PAIEMENT': return 'aspect-paiement';
+      case 'RECEPISSE': return 'aspect-recepisse';
+      case 'SERVEUR_PERF': return 'aspect-serveur';
+      case 'DOSSIER_CRITERES': return 'aspect-dossier';
+      case 'INFORMATION_DATES': return 'aspect-dates';
+      default: return 'aspect-general';
+    }
+  }
+
+  updateChartThemes(isDark: boolean) {
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0';
+
+    if (this.pieChartOptions?.plugins?.legend?.labels) {
+      this.pieChartOptions.plugins.legend.labels.color = textColor;
+    }
+
+    if (this.barChartOptions?.scales) {
+      if (this.barChartOptions.scales['x']) {
+        this.barChartOptions.scales['x'].ticks = { color: textColor };
+        this.barChartOptions.scales['x'].grid = { color: gridColor };
+      }
+      if (this.barChartOptions.scales['y']) {
+        this.barChartOptions.scales['y'].ticks = { color: textColor };
+        this.barChartOptions.scales['y'].grid = { color: gridColor };
+      }
+    }
+    if (this.barChartOptions?.plugins?.legend?.labels) {
+      this.barChartOptions.plugins.legend.labels.color = textColor;
+    }
+
+    this.cdr.markForCheck();
   }
 }
 

@@ -1,0 +1,7 @@
+models/
+data/
+*.zip
+*.tar.gz
+__pycache__/
+*.pyc
+.env

@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Scraping via API Apify (Contournement des blocages réseaux sociaux) ──────
-apify-client==1.6.2         # Client officiel Apify pour exécuter les Actors
+apify-client==2.5.1         # Client officiel Apify (Python >=3.10, supporte max_total_charge_usd)
 python-dotenv==1.0.1        # Chargement de variables d'environnement (.env)
 
 # ── Nettoyage NLP & prétraitement ────────────────────────────────────────────
@@ -18,6 +18,15 @@ openpyxl==3.1.5             # Export Excel (.xlsx) depuis pandas
 # ── Planification automatique ─────────────────────────────────────────────────
 schedule==1.2.1             # Tâches périodiques (toutes les N heures)
 
-# ── Logging et utilitaires ────────────────────────────────────────────────────
-python-dotenv==1.0.1        # Chargement de variables d'environnement (.env)
-tqdm==4.66.4                # Barres de progression (pour la collecte en lot)
+# ── API Flask & Service Web ───────────────────────────────────────────────────
+flask>=3.0.0
+flask-cors>=4.0.0
+gunicorn>=21.2.0
+
+# ── Machine Learning & Deep Learning (CamemBERT & Baseline) ────────────────────
+scikit-learn>=1.4.0
+joblib>=1.3.0
+transformers>=4.40.0
+sentencepiece>=0.2.0
+protobuf>=4.25.0
+emoji>=2.10.0

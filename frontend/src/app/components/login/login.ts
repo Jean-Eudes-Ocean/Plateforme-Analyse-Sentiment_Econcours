@@ -23,6 +23,13 @@ export class LoginComponent {
   errorMessage = '';
   isLoading = false;
 
+  fillCredentials(email: string, pass: string) {
+    this.email = email;
+    this.password = pass;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
   onLogin() {
     this.errorMessage = '';
     this.isLoading = true;

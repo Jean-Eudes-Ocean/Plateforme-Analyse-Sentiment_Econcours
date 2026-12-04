@@ -20,19 +20,25 @@
 
     <!-- Navigation links -->
     <div class="topbar-nav">
-      <a href="/admin" class="topbar-link active">
+      <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
         Tableau de Bord
       </a>
-      <a href="/admin/utilisateurs" class="topbar-link">
+      <a routerLink="/admin/collecte" routerLinkActive="active" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Collecte
+      </a>
+      <a routerLink="/admin/utilisateurs" routerLinkActive="active" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
         Utilisateurs
       </a>
-      <a href="/admin/config" class="topbar-link">
+      <a routerLink="/admin/config" routerLinkActive="active" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -44,38 +50,40 @@
     <!-- Right side : boutons d'action + profil -->
     <div class="topbar-right">
 
-      <!-- Bouton Annuler (collecte en cours) -->
-      <button *ngIf="scrapeStatus === 'scraping'" class="btn-cancel topbar-btn" (click)="cancelScraping()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-        Annuler
-      </button>
-
-      <!-- Bouton Voir les logs (uniquement pendant la collecte) -->
-      <button *ngIf="scrapeStatus === 'scraping' || scrapeStatus === 'importing'" class="btn-secondary topbar-btn" (click)="openLogsModal()">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        Logs
-      </button>
-
       <!-- Bouton Vider les données -->
-      <button class="btn-danger topbar-btn" (click)="resetData()" [disabled]="scrapeStatus === 'scraping'">
+      <button class="btn-danger topbar-btn" (click)="resetData()" [disabled]="isScrapingActive()">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
         </svg>
         Vider
       </button>
 
-      <!-- Bouton Lancer Collecte -->
-      <button class="btn-primary topbar-btn"
-        (click)="triggerScrape()"
-        [disabled]="scrapeStatus === 'scraping' || scrapeStatus === 'importing' || importingCorpus">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <!-- Bouton direct vers la page Collecte -->
+      <a routerLink="/admin/collecte" class="topbar-btn"
+        [class.btn-primary]="!isScrapingActive()"
+        [class.btn-active-scrape]="isScrapingActive()">
+        <svg *ngIf="!isScrapingActive()" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
-        {{ scrapeStatus === 'scraping' || scrapeStatus === 'importing' ? 'En cours...' : 'Lancer Collecte' }}
+        <span *ngIf="isScrapingActive()" class="spinner-sm"></span>
+        <span>{{ isScrapingActive() ? 'Collecte en cours...' : 'Collecte' }}</span>
+      </a>
+
+      <!-- Badge En Direct (SSE) -->
+      <div class="live-badge" [class.active]="isLiveConnected" [title]="isLiveConnected ? 'Connecté au flux temps réel (SSE)' : 'En attente de connexion temps réel...'">
+        <span class="pulse-dot"></span>
+        <span class="live-text">{{ isLiveConnected ? 'DIRECT' : 'SYNC' }}</span>
+      </div>
+
+      <!-- Bascule Thème Sombre / Clair -->
+      <button class="theme-toggle-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Passer au mode clair' : 'Passer au mode sombre'">
+        <svg *ngIf="isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg *ngIf="!isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+        <span>{{ isDarkMode ? 'Clair' : 'Sombre' }}</span>
       </button>
 
       <!-- Profil Admin -->
@@ -106,32 +114,20 @@
     </div>
   </nav>
 
-  <!-- Barre de progression (sous le topbar, visible pendant collecte) -->
-  <div *ngIf="scrapeStatus === 'scraping' || scrapeStatus === 'importing'" class="progress-topbar">
-    <div class="progress-topbar-inner">
-      <div class="progress-header">
-        <span class="progress-step">{{ scrapeMessage || 'Collecte en cours...' }}</span>
-        <span class="progress-pct">{{ scrapeProgress }}%</span>
-      </div>
-      
-      <div class="progress-bar-container">
-        <div class="progress-bar-track">
-          <div class="progress-bar-fill" [style.width.%]="scrapeProgress"></div>
-        </div>
-      </div>
-      
-      <div class="progress-footer">
-        <span class="progress-detail-step">{{ scrapeStep }}</span>
-        <span *ngIf="scrapeCollected > 0" class="progress-counts">{{ scrapeCollected }} / {{ scrapeTarget }} commentaires collectés</span>
-      </div>
-    </div>
+  <!-- Bandeaux d'alerte budget / suspension ou statut SSE -->
+  <div *ngIf="budgetEpuise" class="status-topbar status-error">
+    <span>Budget mensuel Apify épuisé : collecte automatique en pause.</span>
+    <a routerLink="/admin/config" style="margin-left:12px; color:inherit; text-decoration:underline; font-weight:600;">Ajuster dans Configuration</a>
   </div>
-
-  <!-- Message statut (succès / erreur) -->
-  <div *ngIf="scrapeMessage && scrapeStatus !== 'scraping'" class="status-topbar"
+  <div *ngIf="planificationSuspendue" class="status-topbar status-error">
+    <span>Planification automatique suspendue après 3 échecs consécutifs.</span>
+    <a routerLink="/admin/config" style="margin-left:12px; color:inherit; text-decoration:underline; font-weight:600;">Réactiver</a>
+  </div>
+  <div *ngIf="scrapeMessage && scrapeStatus !== 'idle'" class="status-topbar"
     [class.status-ok]="scrapeStatus === 'done'"
     [class.status-error]="scrapeStatus === 'error'">
-    {{ scrapeMessage }}
+    <span>{{ scrapeMessage }}</span>
+    <a routerLink="/admin/collecte" style="margin-left:12px; color:inherit; text-decoration:underline; font-weight:600;">Voir suivi Collecte</a>
   </div>
 
   <!-- ══════════════════ PAGE CONTENT ══════════════════ -->
@@ -140,12 +136,15 @@
     <div class="page-heading">
       <div class="header-titles">
         <h1 class="page-title">Supervision — Analyse de Sentiment</h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px; font-weight: 400;">
+          Tableau de bord en temps réel · Plateforme e-Concours BF
+        </p>
       </div>
     </div>
 
     <!-- KPI Cards -->
     <div class="kpi-grid">
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-blue">
         <div class="kpi-header">
           <h3>Total Publications</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -156,7 +155,7 @@
         <div class="trend positive">Volume global indexé</div>
       </div>
 
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-green">
         <div class="kpi-header">
           <h3>Taux de Satisfaction</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -167,7 +166,7 @@
         <div class="trend">Avis Positifs</div>
       </div>
 
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-red">
         <div class="kpi-header">
           <h3>Avis Négatifs</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-red" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -178,7 +177,7 @@
         <div class="trend">Requêtes signalées</div>
       </div>
 
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-purple">
         <div class="kpi-header">
           <h3>Module NLP (Python)</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon" [ngClass]="stats?.nlpServiceUp ? 'text-green' : 'text-red'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -193,7 +192,7 @@
 
     <!-- Statistiques Administratives (Nouveau) -->
     <div class="kpi-grid" style="margin-top: 1rem;">
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-amber">
         <div class="kpi-header">
           <h3>Configuration de Scrape</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon" [ngClass]="activeConfig?.actif ? 'text-green' : 'text-red'" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,7 +209,7 @@
         <div class="trend" *ngIf="!activeConfig">Non configuré</div>
       </div>
 
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-blue">
         <div class="kpi-header">
           <h3>Connexions Utilisateurs</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -221,7 +220,7 @@
         <div class="trend positive">Sur les 30 derniers jours</div>
       </div>
 
-      <div class="kpi-card card">
+      <div class="kpi-card card kpi-card-cyan">
         <div class="kpi-header">
           <h3>Requêtes API AI</h3>
           <svg xmlns="http://www.w3.org/2000/svg" class="kpi-icon text-green" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -296,6 +295,7 @@
                 <th>Plateforme</th>
                 <th>Service</th>
                 <th>Expressions</th>
+                <th>Motif Détecté</th>
                 <th>Sentiment</th>
                 <th>Confiance</th>
                 <th>Heure Collecte</th>
@@ -313,6 +313,14 @@
                 <td><span class="platform-badge" [class]="pub.plateforme.toLowerCase()">{{ pub.plateforme }}</span></td>
                 <td class="service-name">{{ pub.service }}</td>
                 <td class="text-excerpt">"{{ pub.contenu }}"</td>
+                <td>
+                  <span *ngIf="hasAspect(pub.sujet, pub.polarite)" class="aspect-badge" [ngClass]="getAspectBadgeClass(pub.sujet, pub.polarite)">
+                    {{ getAspectIcon(pub.sujet, pub.polarite) }} {{ formatSujet(pub.sujet, pub.polarite) }}
+                  </span>
+                  <span *ngIf="!hasAspect(pub.sujet, pub.polarite)" style="color: #94a3b8; font-weight: 500; font-size: 0.9rem;">
+                    —
+                  </span>
+                </td>
                 <td><span class="sentiment-badge" [class]="pub.polarite.toLowerCase()">{{ pub.polarite }}</span></td>
                 <td class="confidence-score">{{ (pub.scoreConfiance * 100).toFixed(0) }}%</td>
                 <td class="date-col">{{ pub.dateCollecte | date:'HH:mm' }}</td>
@@ -364,68 +372,4 @@
     </div>
 
   </main>
-</div>
-
-<!-- Modal de configuration de la collecte -->
-<div class="modal-overlay" *ngIf="showScrapeModal">
-  <div class="modal-content" style="max-width: 500px;">
-    <h2>Configurer la Collecte</h2>
-    <p style="color: #64748b; margin-bottom: 20px; font-size: 0.95rem;">
-      Définissez les paramètres de la collecte avant de la lancer en tâche de fond.
-    </p>
-
-    <div class="form-group" style="display:none;">
-      <label>E-Service ciblé</label>
-      <input type="text" [(ngModel)]="scrapeParams.eservice" class="form-control" disabled>
-    </div>
-
-    <div class="form-group">
-      <label>Période de collecte</label>
-      <select [(ngModel)]="scrapeParams.sinceDays" class="form-control">
-        <option [ngValue]="0">Toute la période (Sans limite)</option>
-        <option [ngValue]="7">Les 7 derniers jours</option>
-        <option [ngValue]="30">Le mois passé (30 derniers jours)</option>
-        <option [ngValue]="180">Les 6 derniers mois</option>
-        <option [ngValue]="365">L'année passée (365 jours)</option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label>Objectif total (Target)</label>
-      <input type="number" [(ngModel)]="scrapeParams.target" class="form-control" placeholder="Ex: 500">
-      <small style="color:#94a3b8; font-size:0.8rem;">Nombre de commentaires espérés au total.</small>
-    </div>
-
-    <div style="display: flex; gap: 15px;">
-      <div class="form-group" style="flex: 1;">
-        <label>Max Posts / Page</label>
-        <input type="number" [(ngModel)]="scrapeParams.maxPosts" class="form-control">
-      </div>
-      <div class="form-group" style="flex: 1;">
-        <label>Max Commentaires / Post</label>
-        <input type="number" [(ngModel)]="scrapeParams.maxComments" class="form-control">
-      </div>
-    </div>
-
-    <div class="modal-actions" style="margin-top: 25px; display:flex; justify-content:flex-end; gap:12px;">
-      <button class="btn-cancel" (click)="showScrapeModal = false" style="padding: 10px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: white; cursor: pointer; color: #475569; font-weight:500;">Annuler</button>
-      <button class="btn-primary" (click)="startScraping()" style="padding: 10px 20px; border-radius: 8px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight:500;">Lancer la collecte</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Logs -->
-<div class="modal-overlay" *ngIf="showLogsModal">
-  <div class="modal-content logs-modal">
-    <div class="modal-header">
-      <h2>Logs en direct (Arrière-plan)</h2>
-      <button class="close-btn" (click)="closeLogsModal()">×</button>
-    </div>
-    <div class="modal-body" style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 8px; font-family: monospace; max-height: 400px; overflow-y: auto; white-space: pre-wrap; font-size: 0.85rem;">
-      {{ scrapeLogs }}
-    </div>
-    <div class="modal-footer" style="margin-top: 15px; display: flex; justify-content: flex-end;">
-      <button class="btn-cancel" (click)="closeLogsModal()" style="border: 1px solid #ddd; background: transparent; color: #555; padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: all 0.2s;">Fermer</button>
-    </div>
-  </div>
 </div>

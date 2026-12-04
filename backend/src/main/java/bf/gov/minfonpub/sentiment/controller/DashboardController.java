@@ -1,50 +1,50 @@
 package bf.gov.minfonpub.sentiment.controller;
 
+import bf.gov.minfonpub.sentiment.repository.CollecteJobRepository;
 import bf.gov.minfonpub.sentiment.repository.EServiceRepository;
 import bf.gov.minfonpub.sentiment.repository.PublicationRepository;
 import bf.gov.minfonpub.sentiment.service.NlpIntegrationService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import bf.gov.minfonpub.sentiment.service.SseBroadcastService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicReference;
 
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost", "http://localhost:80", "http://127.0.0.1:4200", "http://127.0.0.1", "http://127.0.0.1:80"})
 public class DashboardController {
 
     private final PublicationRepository publicationRepository;
     private final EServiceRepository eServiceRepository;
+    private final CollecteJobRepository collecteJobRepository;
     private final NlpIntegrationService nlpService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    /** Chemins configurés dans application.properties */
-    @Value("${scraper.python.exe}")
-    private String PYTHON_EXE;
+    private final SseBroadcastService sseBroadcastService;
 
     @Value("${scraper.dir}")
     private String SCRAPER_DIR;
 
-    /** État partagé du scraping asynchrone */
-    private final AtomicReference<String> scrapeStatus  = new AtomicReference<>("IDLE");
-    private final AtomicReference<String> scrapeMessage = new AtomicReference<>("");
-    private int lastImportedCount = 0;
+    /**
+     * Flux d'événements temps réel SSE (Server-Sent Events) pour le Dashboard et l'Admin.
+     */
+    @GetMapping(value = "/stream/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamEvents() {
+        String currentStatus = collecteJobRepository.findFirstByStatutOrderByDebutLeDesc("EN_COURS")
+            .isPresent() ? "RUNNING" : "IDLE";
+        return sseBroadcastService.register(publicationRepository.count(), currentStatus);
+    }
 
-    /** Référence au processus Python en cours (pour pouvoir l'annuler) */
-    private volatile Process currentProcess = null;
-
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private void broadcastSseEvent(String eventName, Object data) {
+        sseBroadcastService.broadcast(eventName, data);
+    }
 
     /**
      * KPI globaux : nombre total d'avis, statut de l'IA, etc.
@@ -55,6 +55,7 @@ public class DashboardController {
         stats.put("totalPublications", publicationRepository.count());
         stats.put("totalAnalyses", publicationRepository.countByAnalyseSentimentIsNotNull());
         stats.put("nlpServiceUp", nlpService.isNlpServiceAvailable());
+        stats.put("lastUpdated", resolveLastUpdatedTimestamp());
 
         // Répartition globale des sentiments
         List<Object[]> globalCounts = publicationRepository.countGlobalSentiment();
@@ -68,11 +69,14 @@ public class DashboardController {
         }
         stats.put("sentimentGlobal", sentimentGlobal);
 
-        // NOUVEAU : Répartition par source (plateforme)
+        // Répartition par source (plateforme normalisée)
         List<Object[]> sourceCounts = publicationRepository.countByPlateforme();
         Map<String, Long> volumeBySource = new LinkedHashMap<>();
         for (Object[] row : sourceCounts) {
-            volumeBySource.put((String) row[0], ((Number) row[1]).longValue());
+            String rawPlatform = (String) row[0];
+            String cleanPlatform = NlpIntegrationService.normalizePlatform(rawPlatform, rawPlatform);
+            long count = ((Number) row[1]).longValue();
+            volumeBySource.put(cleanPlatform, volumeBySource.getOrDefault(cleanPlatform, 0L) + count);
         }
         stats.put("volumeBySource", volumeBySource);
 
@@ -103,7 +107,33 @@ public class DashboardController {
         }
         stats.put("sentimentByDate", sentimentByDate);
 
+        // Causes d'insatisfaction (aspects négatifs détectés par l'IA)
+        List<Object[]> negativeAspects = publicationRepository.countNegativeAspects();
+        List<Map<String, Object>> causesList = new ArrayList<>();
+        long totalNeg = sentimentGlobal.getOrDefault("NEGATIF", 0L);
+        for (Object[] row : negativeAspects) {
+            String sujet = (String) row[0];
+            long count = ((Number) row[1]).longValue();
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("sujet", sujet);
+            c.put("label", formatAspectLabel(sujet));
+            c.put("count", count);
+            c.put("percentage", totalNeg > 0 ? Math.round((count * 100.0) / totalNeg) : 0);
+            causesList.add(c);
+        }
+        stats.put("causesInsatisfaction", causesList);
+
         return ResponseEntity.ok(stats);
+    }
+
+    private java.time.LocalDateTime resolveLastUpdatedTimestamp() {
+        return collecteJobRepository.findFirstByStatutOrderByDebutLeDesc("TERMINEE")
+            .map(job -> job.getFinLe() != null ? job.getFinLe() : job.getDebutLe())
+            .orElseGet(() -> {
+                List<bf.gov.minfonpub.sentiment.entity.Publication> top =
+                    publicationRepository.findAllByOrderByDateCollecteDesc(PageRequest.of(0, 1)).getContent();
+                return top.isEmpty() ? null : top.get(0).getDateCollecte();
+            });
     }
 
     /**
@@ -135,6 +165,42 @@ public class DashboardController {
         });
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Analyse des causes d'insatisfaction (aspect-based sentiment mining).
+     */
+    @GetMapping("/stats/causes")
+    public ResponseEntity<List<Map<String, Object>>> getCausesStats() {
+        List<Object[]> negativeAspects = publicationRepository.countNegativeAspects();
+        long totalNeg = 0;
+        for (Object[] r : negativeAspects) {
+            totalNeg += ((Number) r[1]).longValue();
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Object[] row : negativeAspects) {
+            String sujet = (String) row[0];
+            long count = ((Number) row[1]).longValue();
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("sujet", sujet);
+            entry.put("label", formatAspectLabel(sujet));
+            entry.put("count", count);
+            entry.put("percentage", totalNeg > 0 ? Math.round((count * 100.0) / totalNeg) : 0);
+            result.add(entry);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    private String formatAspectLabel(String code) {
+        if (code == null) return "Général";
+        return switch (code) {
+            case "PAIEMENT" -> "Paiement Mobile (Orange/Moov 792F)";
+            case "RECEPISSE" -> "Récépissé & Téléchargement";
+            case "SERVEUR_PERF" -> "Lenteur / Crash Serveur";
+            case "DOSSIER_CRITERES" -> "Critères & Validation Dossiers";
+            case "INFORMATION_DATES" -> "Dates & Communiqués Officiels";
+            default -> "Général / Autre";
+        };
     }
 
     /**
@@ -196,8 +262,12 @@ public class DashboardController {
         for (var pub : pubPage.getContent()) {
             Map<String, Object> entry = new LinkedHashMap<>();
             entry.put("id", pub.getId());
+            entry.put("externalId", pub.getExternalId());
             entry.put("contenu", pub.getContenuBrut().substring(0, Math.min(200, pub.getContenuBrut().length())));
             entry.put("plateforme", pub.getPlateforme());
+            entry.put("auteur", pub.getAuteur() != null ? pub.getAuteur() : "Anonyme");
+            entry.put("likes", pub.getLikes() != null ? pub.getLikes() : 0);
+            entry.put("urlOrigine", pub.getUrlOrigine() != null ? pub.getUrlOrigine() : "");
             entry.put("service", pub.getEservice().getNomService());
             entry.put("dateCollecte", pub.getDateCollecte());
             entry.put("datePublication", pub.getDatePublication());
@@ -207,9 +277,11 @@ public class DashboardController {
             if (pub.getAnalyseSentiment() != null) {
                 entry.put("polarite", pub.getAnalyseSentiment().getPolarite());
                 entry.put("scoreConfiance", pub.getAnalyseSentiment().getScoreConfiance());
+                entry.put("sujet", pub.getAnalyseSentiment().getSujet() != null ? pub.getAnalyseSentiment().getSujet() : "GENERAL");
             } else {
                 entry.put("polarite", "N/A");
                 entry.put("scoreConfiance", 0);
+                entry.put("sujet", "GENERAL");
             }
             result.add(entry);
         }
@@ -237,94 +309,43 @@ public class DashboardController {
     }
 
     /**
-     * Exporter les données de la dernière collecte (latest_scrape.csv) dans le format
+     * Exporter les dernières publications collectées depuis PostgreSQL dans le format
      * du corpus d'entraînement (Corpus_note_final.csv) avec la colonne sentiment vide.
-     *
-     * Format de sortie :
-     *   text;sentiment;id;source;page;post_url;post_date;keyword;author;date;likes;replies_count;is_reply;scraped_at
-     *
      * Encodage : Windows-1252 (cp1252) pour compatibilité avec Excel.
      */
     @GetMapping("/export/annotation")
     public ResponseEntity<byte[]> exportForAnnotation() {
-        String csvPath = "C:/Users/roile/.gemini/antigravity-ide/scratch/Plateforme-Analyse-Sentiment/sentiment-scraper/data/processed/latest_scrape.csv";
-        java.io.File f = new java.io.File(csvPath);
-        if (!f.exists()) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        sw.write("text;sentiment;id;source;page;post_url;post_date;keyword;author;date;likes;replies_count;is_reply;scraped_at\n");
+
+        List<bf.gov.minfonpub.sentiment.entity.Publication> recent =
+            publicationRepository.findAllByOrderByDateCollecteDesc(PageRequest.of(0, 500)).getContent();
+        if (recent.isEmpty()) {
             return ResponseEntity.status(404).build();
         }
 
-        java.io.StringWriter sw = new java.io.StringWriter();
+        java.util.function.Function<String, String> sanitize =
+            v -> v != null ? v.replace(";", ",").replace("\r", " ").replace("\n", " ").trim() : "";
 
-        // En-tête identique à Corpus_note_final.csv
-        sw.write("text;sentiment;id;source;page;post_url;post_date;keyword;author;date;likes;replies_count;is_reply;scraped_at\n");
-
-        try (java.io.BufferedReader reader = new java.io.BufferedReader(
-                new java.io.InputStreamReader(new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8))) {
-
-            String line;
-            boolean first = true;
-            int textIdx = -1, idIdx = -1, sourceIdx = -1, pageIdx = -1,
-                postUrlIdx = -1, postDateIdx = -1, keywordIdx = -1, authorIdx = -1,
-                dateIdx = -1, likesIdx = -1, repliesIdx = -1, isReplyIdx = -1, scrapedAtIdx = -1;
-
-            while ((line = reader.readLine()) != null) {
-                String[] parts = line.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", -1);
-                if (first) {
-                    for (int i = 0; i < parts.length; i++) {
-                        String col = parts[i].replace("\"", "").trim().toLowerCase();
-                        switch (col) {
-                            case "text"          -> textIdx     = i;
-                            case "id"            -> idIdx       = i;
-                            case "source"        -> sourceIdx   = i;
-                            case "page"          -> pageIdx     = i;
-                            case "post_url"      -> postUrlIdx  = i;
-                            case "post_date"     -> postDateIdx = i;
-                            case "keyword"       -> keywordIdx  = i;
-                            case "author"        -> authorIdx   = i;
-                            case "date"          -> dateIdx     = i;
-                            case "likes"         -> likesIdx    = i;
-                            case "replies_count" -> repliesIdx  = i;
-                            case "is_reply"      -> isReplyIdx  = i;
-                            case "scraped_at"    -> scrapedAtIdx= i;
-                        }
-                    }
-                    first = false;
-                    continue;
-                }
-
-                if (textIdx == -1 || parts.length <= textIdx) continue;
-                String text = parts[textIdx].replace("\"", "").trim();
-                if (text.isEmpty() || text.length() < 5) continue;
-
-                // Echapper les points-virgules dans le texte pour ne pas casser le CSV
-                text = text.replace(";", ",");
-
-                // Helper pour extraire une valeur depuis le tableau de colonnes
-                final String[] p = parts;
-                java.util.function.IntFunction<String> val = idx ->
-                    (idx != -1 && idx < p.length) ? p[idx].replace("\"", "").replace(";", ",").trim() : "";
-
-                sw.write(text + ";"
-                    + ";"                              // sentiment VIDE (a annoter)
-                    + val.apply(idIdx) + ";"
-                    + val.apply(sourceIdx) + ";"
-                    + val.apply(pageIdx) + ";"
-                    + val.apply(postUrlIdx) + ";"
-                    + val.apply(postDateIdx) + ";"
-                    + val.apply(keywordIdx) + ";"
-                    + val.apply(authorIdx) + ";"
-                    + val.apply(dateIdx) + ";"
-                    + val.apply(likesIdx) + ";"
-                    + val.apply(repliesIdx) + ";"
-                    + val.apply(isReplyIdx) + ";"
-                    + val.apply(scrapedAtIdx) + "\n");
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).build();
+        for (var pub : recent) {
+            String text = sanitize.apply(pub.getContenuBrut());
+            if (text.length() < 5) continue;
+            sw.write(text + ";"
+                + ";" // sentiment vide à annoter
+                + sanitize.apply(pub.getExternalId()) + ";"
+                + "facebook_page_comment;"
+                + sanitize.apply(pub.getPlateforme()) + ";"
+                + sanitize.apply(pub.getUrlOrigine()) + ";"
+                + ";"
+                + "econcours;"
+                + sanitize.apply(pub.getAuteur()) + ";"
+                + (pub.getDatePublication() != null ? pub.getDatePublication().toString() : "") + ";"
+                + (pub.getLikes() != null ? pub.getLikes() : 0) + ";"
+                + (pub.getRepliesCount() != null ? pub.getRepliesCount() : 0) + ";"
+                + Boolean.TRUE.equals(pub.getIsReply()) + ";"
+                + (pub.getDateCollecte() != null ? pub.getDateCollecte().toString() : "") + "\n");
         }
 
-        // Encodage cp1252 pour compatibilité Excel Windows
         byte[] bytes;
         try {
             bytes = sw.toString().getBytes(java.nio.charset.Charset.forName("windows-1252"));
@@ -345,9 +366,10 @@ public class DashboardController {
      */
     @PostMapping("/scrape/import")
     public ResponseEntity<Map<String, Object>> importData(@RequestBody Map<String, String> body) {
-        String csvPath = body.getOrDefault("csvPath",
-            "C:/Users/roile/.gemini/antigravity-ide/scratch/Plateforme-Analyse-Sentiment/sentiment-scraper/data/processed/latest_scrape.csv");
+        String defaultCsvPath = SCRAPER_DIR + "/data/processed/latest_scrape.csv";
+        String csvPath = body.getOrDefault("csvPath", defaultCsvPath);
         int count = nlpService.importFromCsv(csvPath);
+        broadcastSseEvent("data_updated", Map.of("imported", count, "total", publicationRepository.count()));
         return ResponseEntity.ok(Map.of("imported", count, "message", count + " publications importées avec succès"));
     }
 
@@ -356,91 +378,17 @@ public class DashboardController {
      */
     @PostMapping("/scrape/import-corpus")
     public ResponseEntity<Map<String, Object>> importCorpus() {
-        String corpusPath = "C:/Users/roile/.gemini/antigravity-ide/scratch/Plateforme-Analyse-Sentiment/sentiment-scraper/data/processed/corpus_note.csv";
+        String corpusPath = SCRAPER_DIR + "/data/processed/corpus_note.csv";
         java.io.File f = new java.io.File(corpusPath);
         if (!f.exists()) {
             return ResponseEntity.status(404).body(Map.of("error", "Fichier corpus_note.csv introuvable."));
         }
         int count = nlpService.importFromCsv(corpusPath);
+        broadcastSseEvent("data_updated", Map.of("imported", count, "total", publicationRepository.count()));
         return ResponseEntity.ok(Map.of(
             "imported", count,
             "message", count + " commentaires du corpus importés et analysés."
         ));
-    }
-
-    /**
-     * Interroger l'état du scraping en cours.
-     * Renvoie également la progression depuis le fichier progress.json écrit par le scraper.
-     */
-    @GetMapping("/scrape/status")
-    public ResponseEntity<Map<String, Object>> getScrapeStatus() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("status", scrapeStatus.get());
-        result.put("message", scrapeMessage.get());
-        result.put("lastImported", lastImportedCount);
-
-        // Lire la progression depuis progress.json via Jackson
-        int progress = 0;
-        int collected = 0;
-        int target = 0;
-        String step = "";
-        java.io.File progressFile = new java.io.File(SCRAPER_DIR + "/data/logs/progress.json");
-        if (progressFile.exists()) {
-            try {
-                JsonNode node = objectMapper.readTree(progressFile);
-                progress  = node.path("progress").asInt(0);
-                collected = node.path("collected").asInt(0);
-                target    = node.path("target").asInt(0);
-                step      = node.path("step").asText("");
-            } catch (Exception ignore) {}
-        }
-        result.put("progress",  progress);
-        result.put("collected", collected);
-        result.put("target",    target);
-        result.put("step",      step);
-
-        return ResponseEntity.ok(result);
-    }
-
-    /**
-     * Récupère le contenu complet des logs du scraper.
-     */
-    @GetMapping("/scrape/logs")
-    public ResponseEntity<Map<String, String>> getScrapeLogs() {
-        java.io.File logFile = new java.io.File(SCRAPER_DIR + "/data/logs/scraper.log");
-        if (!logFile.exists()) {
-            return ResponseEntity.ok(Map.of("logs", "Aucun log disponible."));
-        }
-        try {
-            String logs = new String(java.nio.file.Files.readAllBytes(logFile.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-            return ResponseEntity.ok(Map.of("logs", logs));
-        } catch (Exception e) {
-            return ResponseEntity.ok(Map.of("logs", "Erreur lors de la lecture des logs : " + e.getMessage()));
-        }
-    }
-
-    // Les méthodes extractJsonInt/extractJsonStr ont été supprimées.
-    // Le parsing de progress.json est maintenant fait via Jackson ObjectMapper (cf. getScrapeStatus).
-
-    /**
-     * Annuler le scraping en cours (détruit le processus Python).
-     */
-    @DeleteMapping("/scrape/cancel")
-    public ResponseEntity<Map<String, Object>> cancelScraping() {
-        Process proc = currentProcess;
-        if (proc != null && proc.isAlive()) {
-            proc.destroyForcibly();
-            currentProcess = null;
-            scrapeStatus.set("IDLE");
-            scrapeMessage.set("Collecte annulée par l'administrateur.");
-            // Réinitialiser le fichier de progression
-            try {
-                java.io.File progressFile = new java.io.File(SCRAPER_DIR + "/data/logs/progress.json");
-                if (progressFile.exists()) progressFile.delete();
-            } catch (Exception ignore) {}
-            return ResponseEntity.ok(Map.of("status", "CANCELLED", "message", "Collecte annulée avec succès."));
-        }
-        return ResponseEntity.ok(Map.of("status", "IDLE", "message", "Aucune collecte en cours."));
     }
 
     /**
@@ -455,139 +403,6 @@ public class DashboardController {
             "status", "ok",
             "deleted", countBefore,
             "message", countBefore + " publications et leurs analyses supprimées avec succès."
-        ));
-    }
-
-    /**
-     * Déclencher manuellement le scraping de manière ASYNCHRONE.
-     *
-     *   - target      : objectif de commentaires (défaut: 500)
-     *   - maxPosts    : max de posts par page (défaut: 200)
-     *   - maxComments : max de commentaires par post (défaut: 200)
-     *   - eservice    : e-service cible (ALL, e-Concours) — pour l'import
-     *   - sinceDays   : filtre de date (0 = tout, 30 = mois passé, 365 = an passé)
-     */
-    @PostMapping("/scrape/trigger")
-    public ResponseEntity<Map<String, Object>> triggerScraping(@RequestBody(required = false) Map<String, Object> params) {
-
-        if ("RUNNING".equals(scrapeStatus.get())) {
-            return ResponseEntity.status(409).body(Map.of(
-                "error", "Une collecte est déjà en cours. Attendez qu'elle se termine.",
-                "status", "RUNNING"
-            ));
-        }
-
-        // Lire les paramètres de la requête
-        int target      = params != null && params.containsKey("target")      ? ((Number) params.get("target")).intValue()      : 500;
-        int maxPosts    = params != null && params.containsKey("maxPosts")    ? ((Number) params.get("maxPosts")).intValue()    : 200;
-        int maxComments = params != null && params.containsKey("maxComments") ? ((Number) params.get("maxComments")).intValue() : 200;
-        int sinceDays   = params != null && params.containsKey("sinceDays")   ? ((Number) params.get("sinceDays")).intValue()   : 0;
-        String eservice = params != null && params.containsKey("eservice")   ? (String) params.get("eservice")                : "ALL";
-
-        scrapeStatus.set("RUNNING");
-        scrapeMessage.set("Démarrage de la collecte... (cible: " + target + " commentaires)");
-        lastImportedCount = 0;
-
-        final String latestCsv = SCRAPER_DIR + "/data/processed/latest_scrape.csv";
-        final String eserviceFinal = eservice;
-
-        executor.submit(() -> {
-            try {
-                scrapeMessage.set("Étape 1/2 : Collecte des commentaires Facebook en cours...");
-
-                // Construire la commande Python avec les paramètres
-                List<String> cmd = new ArrayList<>(Arrays.asList(
-                    PYTHON_EXE.replace("/", "\\\\"),
-                    "main.py",
-                    "--target",       String.valueOf(target),
-                    "--max",          String.valueOf(maxPosts),
-                    "--max-comments", String.valueOf(maxComments)
-                ));
-
-                // Filtre de date : 0 = toute la période, >0 = N derniers jours
-                if (sinceDays > 0) {
-                    cmd.add("--since-days");
-                    cmd.add(String.valueOf(sinceDays));
-                }
-
-                ProcessBuilder pb = new ProcessBuilder(cmd);
-                pb.directory(new java.io.File(SCRAPER_DIR));
-                pb.redirectErrorStream(true);
-
-                // Hériter de l'environnement + ajouter le token Apify depuis le .env
-                Map<String, String> env = pb.environment();
-                java.io.File dotEnv = new java.io.File(SCRAPER_DIR + "/.env");
-                if (dotEnv.exists()) {
-                    try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(dotEnv))) {
-                        String l;
-                        while ((l = r.readLine()) != null) {
-                            if (l.trim().isEmpty() || l.startsWith("#")) continue;
-                            int eq = l.indexOf('=');
-                            if (eq > 0) env.put(l.substring(0, eq).trim(), l.substring(eq + 1).trim());
-                        }
-                    } catch (Exception ignore) {}
-                }
-
-                Process process = pb.start();
-                currentProcess = process;
-
-                // Lire la sortie en temps réel
-                StringBuilder output = new StringBuilder();
-                try (java.io.BufferedReader reader = new java.io.BufferedReader(
-                        new java.io.InputStreamReader(process.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        output.append(line).append("\n");
-                        // Mettre à jour le message avec la dernière ligne lisible
-                        if (!line.isBlank()) {
-                            scrapeMessage.set("[Scraper] " + line.trim());
-                        }
-                    }
-                }
-
-                // Attendre la fin (max 60 minutes)
-                boolean finished = process.waitFor(60, java.util.concurrent.TimeUnit.MINUTES);
-                if (!finished) {
-                    process.destroyForcibly();
-                    scrapeStatus.set("ERROR");
-                    scrapeMessage.set("Erreur : le scraper a dépassé le délai de 60 minutes.");
-                    return;
-                }
-
-                int exitCode = process.exitValue();
-                if (exitCode != 0) {
-                    scrapeStatus.set("ERROR");
-                    scrapeMessage.set("Erreur : le scraper a échoué (code " + exitCode + "). Détail: " + output.toString().lines().reduce((a, b) -> b).orElse(""));
-                    return;
-                }
-
-                // Étape 2 : Import
-                java.io.File csvFile = new java.io.File(latestCsv);
-                if (!csvFile.exists()) {
-                    scrapeStatus.set("DONE");
-                    scrapeMessage.set("Le scraper a terminé mais aucune donnée collectée. Vérifiez le token Apify et les cookies.");
-                    return;
-                }
-
-                scrapeMessage.set("Étape 2/2 : Analyse des sentiments et import en base de données...");
-
-                // Filtrer par e-service si spécifié
-                int imported = nlpService.importFromCsvWithEservice(latestCsv, eserviceFinal);
-                lastImportedCount = imported;
-
-                scrapeStatus.set("DONE");
-                scrapeMessage.set("✅ Collecte terminée ! " + imported + " nouvelles publications importées et analysées.");
-
-            } catch (Exception e) {
-                scrapeStatus.set("ERROR");
-                scrapeMessage.set("Erreur inattendue : " + e.getMessage());
-            }
-        });
-
-        return ResponseEntity.accepted().body(Map.of(
-            "status", "RUNNING",
-            "message", "Collecte démarrée en arrière-plan. Interrogez /api/scrape/status pour suivre la progression.",
-            "params", Map.of("target", target, "maxPosts", maxPosts, "maxComments", maxComments, "eservice", eservice)
         ));
     }
 
@@ -635,7 +450,7 @@ public class DashboardController {
 
         StringBuilder csvBuilder = new StringBuilder();
         // En-tête CSV
-        csvBuilder.append("ID,Date Publication,Date Collecte,E-Service,Plateforme,Verbatim,Polarite,Score Confiance\n");
+        csvBuilder.append("ID,Date Publication,Date Collecte,E-Service,Plateforme,Verbatim,Polarite,Score Confiance,Sujet Detecte\n");
 
         for (var pub : pubs) {
             String id = String.valueOf(pub.getId());
@@ -648,13 +463,17 @@ public class DashboardController {
             
             String polarite = "";
             String score = "";
+            String sujet = "GENERAL";
             if (pub.getAnalyseSentiment() != null) {
                 polarite = pub.getAnalyseSentiment().getPolarite();
                 score = String.valueOf(pub.getAnalyseSentiment().getScoreConfiance());
+                if (pub.getAnalyseSentiment().getSujet() != null) {
+                    sujet = pub.getAnalyseSentiment().getSujet();
+                }
             }
 
-            csvBuilder.append(String.format("%s,%s,%s,\"%s\",\"%s\",\"%s\",\"%s\",%s\n",
-                    id, datePub, dateCol, srv, plat, texte, polarite, score));
+            csvBuilder.append(String.format("%s,%s,%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\"\n",
+                    id, datePub, dateCol, srv, plat, texte, polarite, score, sujet));
         }
 
         byte[] csvBytes = csvBuilder.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);

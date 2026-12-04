@@ -27,6 +27,9 @@ playwright/.local-browsers/
 .idea/
 *.swp
 
-# ── Variables d'environnement ─────────────────────────────────────────────────
+# ── Variables d'environnement & Authentification ─────────────────────────────
 .env
 .env.local
+cookies.json
+data/cookies.json
+

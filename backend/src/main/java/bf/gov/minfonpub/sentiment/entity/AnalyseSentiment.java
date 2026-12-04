@@ -20,6 +20,9 @@ public class AnalyseSentiment {
     @Column(name = "score_confiance", nullable = false)
     private Float scoreConfiance;
 
+    @Column(name = "sujet", length = 50)
+    private String sujet = "GENERAL";
+
     @Column(name = "date_analyse")
     private LocalDateTime dateAnalyse = LocalDateTime.now();
 

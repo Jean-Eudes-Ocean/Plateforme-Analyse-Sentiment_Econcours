@@ -11,19 +11,25 @@
     </div>
 
     <div class="topbar-nav">
-      <a href="/admin" class="topbar-link">
+      <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
         Tableau de Bord
       </a>
-      <a href="/admin/utilisateurs" class="topbar-link active">
+      <a routerLink="/admin/collecte" routerLinkActive="active" class="topbar-link">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Collecte
+      </a>
+      <a routerLink="/admin/utilisateurs" routerLinkActive="active" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
         Utilisateurs
       </a>
-      <a href="/admin/config" class="topbar-link">
+      <a routerLink="/admin/config" routerLinkActive="active" class="topbar-link">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -32,14 +38,50 @@
       </a>
     </div>
 
-    <!-- Bouton ajouter côté droit -->
+    <!-- Actions côté droit -->
     <div class="topbar-right">
+      <button class="theme-toggle-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Passer au mode clair' : 'Passer au mode sombre'">
+        <svg *ngIf="isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg *ngIf="!isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+        <span>{{ isDarkMode ? 'Clair' : 'Sombre' }}</span>
+      </button>
+
       <button class="btn-primary topbar-btn" (click)="openAddModal()">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Ajouter un utilisateur
       </button>
+
+      <!-- Profil Admin -->
+      <div class="user-profile" (click)="toggleUserMenu()">
+        <div class="avatar admin-avatar">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="user-info">
+          <span class="user-name">{{ adminName }}</span>
+          <span class="user-role">Admin Système ▾</span>
+        </div>
+        <div class="user-dropdown" *ngIf="showUserMenu" (click)="$event.stopPropagation()">
+          <div class="dropdown-header">
+            <strong>{{ adminName }}</strong>
+            <span>Admin Système</span>
+          </div>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item logout-item" (click)="logout()">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="width:16px;height:16px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Se déconnecter
+          </button>
+        </div>
+      </div>
     </div>
   </nav>
 
@@ -47,60 +89,87 @@
   <main class="page-content">
 
     <div class="page-heading">
-      <div>
+      <div class="header-titles">
         <h1 class="page-title">Gestion des Utilisateurs</h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px; font-weight: 400;">
+          Comptes d'accès des administrateurs et décideurs de la plateforme
+        </p>
       </div>
     </div>
 
-    <div *ngIf="error" class="error-banner" style="margin-bottom: 20px;">{{ error }}</div>
+    <!-- Bannières d'alerte -->
+    <div *ngIf="error" class="error-banner" style="position: relative; top: auto; margin-bottom: 20px; border-radius: 8px;">
+      {{ error }}
+    </div>
+    <div *ngIf="successMsg" class="success-banner" style="margin-bottom: 20px;">
+      {{ successMsg }}
+    </div>
 
     <!-- Tableau des utilisateurs -->
-    <div class="recent-section card">
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="card-header" style="padding: 16px 20px; margin: 0;">
+        <h2>Utilisateurs enregistrés ({{ users.length }})</h2>
+      </div>
+
       <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table" style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr>
-              <th>Nom complet</th>
-              <th>Email</th>
-              <th>Rôle</th>
-              <th>Statut</th>
-              <th style="text-align: right;">Actions</th>
+              <th style="padding: 12px 16px; text-align: left;">Utilisateur</th>
+              <th style="padding: 12px 16px; text-align: left;">Email</th>
+              <th style="padding: 12px 16px; text-align: left;">Rôle</th>
+              <th style="padding: 12px 16px; text-align: left;">Statut</th>
+              <th style="padding: 12px 16px; text-align: right;">Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngIf="loading">
-              <td colspan="5" class="empty-state">Chargement en cours...</td>
-            </tr>
-            <tr *ngFor="let user of users">
-              <td>
-                <div style="font-weight: 600; color: var(--text-main);">{{ user.prenom }} {{ user.nom }}</div>
+              <td colspan="5" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                Chargement des comptes en cours...
               </td>
-              <td style="color: var(--text-muted);">{{ user.email }}</td>
-              <td>
+            </tr>
+
+            <tr *ngFor="let user of users" style="border-bottom: 1px solid var(--border-color);">
+              <td style="padding: 14px 16px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div class="avatar" style="width: 32px; height: 32px; font-size: 0.8rem; font-weight: 700;">
+                    {{ (user.prenom?.charAt(0) || '') + (user.nom?.charAt(0) || '') }}
+                  </div>
+                  <div>
+                    <div style="font-weight: 600; color: var(--text-main);">{{ user.prenom }} {{ user.nom }}</div>
+                    <small style="color: var(--text-muted); font-size: 0.75rem;">ID #{{ user.id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 14px 16px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">
+                {{ user.email }}
+              </td>
+              <td style="padding: 14px 16px;">
                 <span class="role-badge" [class.admin]="user.role === 'ADMIN'" [class.decideur]="user.role === 'DECIDEUR'">
                   {{ user.role }}
                 </span>
               </td>
-              <td>
+              <td style="padding: 14px 16px;">
                 <span class="status-badge" [class.active]="user.actif" [class.inactive]="!user.actif"
-                  (click)="toggleActif(user)" style="cursor: pointer;" title="Cliquer pour changer le statut">
+                  (click)="toggleActif(user)" style="cursor: pointer;" title="Cliquer pour basculer le statut">
+                  <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor;"></span>
                   {{ user.actif ? 'Actif' : 'Inactif' }}
                 </span>
               </td>
-              <td style="text-align: right;">
+              <td style="padding: 14px 16px; text-align: right;">
                 <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                  <button class="action-btn" (click)="openEditModal(user)" title="Modifier">
+                  <button class="action-btn" (click)="openEditModal(user)" title="Modifier les informations" style="background: var(--bg-muted);">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                   </button>
-                  <button class="action-btn text-orange" (click)="openPasswordModal(user)" title="Changer Mot de passe">
+                  <button class="action-btn text-orange" (click)="openPasswordModal(user)" title="Réinitialiser le mot de passe" style="background: var(--bg-muted);">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
                   </button>
-                  <button class="action-btn text-red" (click)="deleteUser(user.id)" title="Supprimer"
-                    *ngIf="user.email !== 'admin@minfonpub.bf'">
+                  <button class="action-btn text-red" (click)="deleteUser(user)" title="Supprimer ce compte"
+                    *ngIf="user.email !== 'admin@minfonpub.bf'" style="background: var(--bg-muted);">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
@@ -108,8 +177,11 @@
                 </div>
               </td>
             </tr>
+
             <tr *ngIf="!loading && users.length === 0">
-              <td colspan="5" class="empty-state">Aucun utilisateur trouvé.</td>
+              <td colspan="5" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                Aucun utilisateur configuré.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -121,7 +193,7 @@
 
 <!-- Modal (Ajout, Edition, Mot de passe) -->
 <div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
-  <div class="modal-content card" (click)="$event.stopPropagation()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h2>
         <ng-container *ngIf="modalMode === 'add'">Nouvel Utilisateur</ng-container>
@@ -136,23 +208,23 @@
         <ng-container *ngIf="modalMode !== 'password'">
           <div class="form-group">
             <label>Prénom</label>
-            <input type="text" class="form-input" [(ngModel)]="formData.prenom" name="prenom" required>
+            <input type="text" class="form-input" [(ngModel)]="formData.prenom" name="prenom" required placeholder="Ex: Jean">
           </div>
           <div class="form-group">
             <label>Nom</label>
-            <input type="text" class="form-input" [(ngModel)]="formData.nom" name="nom" required>
+            <input type="text" class="form-input" [(ngModel)]="formData.nom" name="nom" required placeholder="Ex: Ouédraogo">
           </div>
           <div class="form-group">
-            <label>Email</label>
+            <label>Email professionnel</label>
             <input type="email" class="form-input" [(ngModel)]="formData.email" name="email" required
-              [disabled]="modalMode === 'edit'">
+              [disabled]="modalMode === 'edit'" placeholder="utilisateur@minfonpub.bf">
           </div>
           <div class="form-group">
-            <label>Rôle</label>
-            <select class="form-input" [(ngModel)]="formData.role" name="role" required
+            <label>Rôle attribué</label>
+            <select class="form-control" [(ngModel)]="formData.role" name="role" required
               [disabled]="formData.email === 'admin@minfonpub.bf'">
-              <option value="DECIDEUR">Décideur</option>
-              <option value="ADMIN">Administrateur</option>
+              <option value="DECIDEUR">Décideur (Consultation des tableaux de bord et analyses)</option>
+              <option value="ADMIN">Administrateur (Gestion complète, scraping et configuration)</option>
             </select>
           </div>
         </ng-container>
@@ -160,9 +232,8 @@
         <ng-container *ngIf="modalMode === 'add' || modalMode === 'password'">
           <div class="form-group">
             <label>Mot de passe</label>
-            <input type="password" class="form-input" [(ngModel)]="formData.motDePasse" name="motDePasse" required
-              minlength="6">
-            <small *ngIf="modalMode === 'password'" style="color: #64748b;">(Minimum 6 caractères)</small>
+            <input type="password" class="form-input" [(ngModel)]="formData.motDePasse" name="motDePasse" required minlength="6" placeholder="••••••••">
+            <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 4px;">Minimum 6 caractères</small>
           </div>
         </ng-container>
 

@@ -1,145 +1,28 @@
-/* On réutilise les variables et le layout global de dashboard.scss (déjà présents dans global styles ou via la structure HTML commune) */
-@import '../dashboard/dashboard.scss';
-
-.role-badge {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  display: inline-block;
-  &.admin {
-    background-color: #fef2f2;
-    color: #ef4444;
-  }
-  &.decideur {
-    background-color: #eff6ff;
-    color: #3b82f6;
-  }
-}
-
-.status-badge {
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  display: inline-block;
-  &.active {
-    background-color: #ecfdf5;
-    color: #10b981;
-  }
-  &.inactive {
-    background-color: #f1f5f9;
-    color: #64748b;
-  }
-}
 
 .action-btn {
-  background: none;
-  border: none;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
   padding: 6px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
   
   svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
   
   &:hover {
-    background-color: #f1f5f9;
-    color: #1e293b;
+    background-color: var(--bg-card-hover);
+    color: var(--text-main);
+    border-color: var(--border-subtle);
   }
   
-  &.text-red:hover { color: #ef4444; background-color: #fef2f2; }
-  &.text-orange:hover { color: #f59e0b; background-color: #fffbeb; }
+  &.text-red:hover { color: #ef4444; background-color: #fee2e2; border-color: #fca5a5; }
+  &.text-orange:hover { color: #f59e0b; background-color: #fef3c7; border-color: #fcd34d; }
 }
 
-/* Modal */
-.modal-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  width: 100%;
-  max-width: 500px;
-  border-radius: 12px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-header {
-  padding: 20px 24px;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  
-  h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: #64748b;
-  &:hover { color: #0f172a; }
-}
-
-.modal-body {
-  padding: 24px;
-}
-
-.form-group {
-  margin-bottom: 16px;
-  
-  label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #475569;
-  }
-}
-
-.form-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  
-  &:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-  }
-  &:disabled {
-    background-color: #f1f5f9;
-    color: #94a3b8;
-  }
-}
-
-.modal-footer {
-  margin-top: 24px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}

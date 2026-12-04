@@ -48,6 +48,23 @@
 
     <!-- Right side: filtres + actions + profil -->
     <div class="topbar-right">
+      <!-- Badge En Direct (SSE) -->
+      <div class="live-badge" [class.active]="isLiveConnected" [title]="isLiveConnected ? 'Connecté au flux temps réel (SSE)' : 'En attente de connexion temps réel...'">
+        <span class="pulse-dot"></span>
+        <span class="live-text">{{ isLiveConnected ? 'DIRECT' : 'SYNC' }}</span>
+      </div>
+
+      <!-- Bascule Thème Sombre / Clair -->
+      <button class="theme-toggle-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Passer au mode clair' : 'Passer au mode sombre'">
+        <svg *ngIf="isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg *ngIf="!isDarkMode" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+        <span>{{ isDarkMode ? 'Clair' : 'Sombre' }}</span>
+      </button>
+
       <ng-container *ngIf="activeTab === 'dashboard'">
         <button class="btn-primary topbar-btn" (click)="openExportModal()">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -102,7 +119,7 @@
         <h1 class="page-title">
           {{ activeTab === 'dashboard' ? 'Tableau de Bord' : activeTab === 'publications' ? 'Publications' : 'Paramètres' }}
         </h1>
-        <p style="font-size: 0.82rem; color: #94a3b8; margin: 0;">Dernière consultation horodatée : {{ lastConsultationTime }}</p>
+        <p style="font-size: 0.82rem; color: #94a3b8; margin: 0;">Données à jour au : {{ stats?.lastUpdated ? (stats.lastUpdated | date:'dd/MM/yyyy HH:mm') : lastConsultationTime }}</p>
       </div>
     </div>
 
@@ -205,6 +222,43 @@
           </div>
         </div>
 
+        <!-- Causes d'insatisfaction (Aspect Mining) -->
+        <div class="chart-card card" style="grid-column: 1 / -1;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 1.25rem;">🔍</span>
+              <h2 style="margin: 0;">Diagnostic des Causes d'Insatisfaction Citoyenne</h2>
+            </div>
+            <span style="font-size: 0.8rem; color: #64748b; background: #f1f5f9; padding: 4px 10px; border-radius: 999px;">
+              Détection NLP thématique
+            </span>
+          </div>
+
+          <div style="padding: 20px 24px;">
+            <div *ngIf="causesInsatisfaction && causesInsatisfaction.length > 0" class="causes-grid">
+              <div *ngFor="let cause of causesInsatisfaction" class="cause-item">
+                <div class="cause-header">
+                  <div class="cause-title">
+                    <span class="cause-icon">{{ cause.icon }}</span>
+                    <strong>{{ cause.label }}</strong>
+                  </div>
+                  <div class="cause-metrics">
+                    <span class="cause-count">{{ cause.count }} avis</span>
+                    <span class="cause-percent">({{ cause.percentage }}%)</span>
+                  </div>
+                </div>
+                <div class="progress-bar-bg">
+                  <div class="progress-bar-fill" [style.width.%]="cause.percentage" [ngClass]="getAspectBadgeClass(cause.sujet)"></div>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="!causesInsatisfaction || causesInsatisfaction.length === 0" class="empty-state" style="padding: 24px; text-align: center;">
+              Aucune insatisfaction critique isolée dans les données actuelles.
+            </div>
+          </div>
+        </div>
+
         <!-- Nuage de mots -->
         <div class="chart-card card" style="grid-column: 1 / -1;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
@@ -271,10 +325,12 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Date Publication</th>
+                <th>Date</th>
                 <th>Plateforme</th>
+                <th>Auteur</th>
                 <th>Service</th>
                 <th>Expressions</th>
+                <th>Motif Détecté</th>
                 <th>Sentiment</th>
               </tr>
             </thead>
@@ -282,12 +338,27 @@
               <tr *ngFor="let pub of recentPublications">
                 <td style="font-size: 0.8rem; color: #64748b; white-space: nowrap;">{{ pub.datePublication | date:'dd/MM/yyyy' }}</td>
                 <td><span class="platform-badge" [class]="pub.plateforme.toLowerCase()">{{ pub.plateforme }}</span></td>
+                <td style="font-size: 0.82rem; color: #334155; white-space: nowrap;">
+                  <strong>{{ pub.id ? ('Usager #' + pub.id) : 'Anonyme' }}</strong>
+                  <span *ngIf="pub.likes > 0" style="margin-left: 6px; font-size: 0.75rem; color: #ef4444;">❤️ {{ pub.likes }}</span>
+                </td>
                 <td class="service-name">{{ pub.service }}</td>
-                <td class="text-excerpt">"{{ pub.contenu }}"</td>
+                <td class="text-excerpt">
+                  "{{ pub.contenu }}"
+                  <a *ngIf="pub.urlOrigine" [href]="pub.urlOrigine" target="_blank" rel="noopener noreferrer" style="margin-left: 4px; color: #2563eb; text-decoration: none;" title="Voir le post d'origine">🔗</a>
+                </td>
+                <td>
+                  <span *ngIf="hasAspect(pub.sujet, pub.polarite)" class="aspect-badge" [ngClass]="getAspectBadgeClass(pub.sujet, pub.polarite)">
+                    {{ getAspectIcon(pub.sujet, pub.polarite) }} {{ formatSujet(pub.sujet, pub.polarite) }}
+                  </span>
+                  <span *ngIf="!hasAspect(pub.sujet, pub.polarite)" style="color: #94a3b8; font-weight: 500; font-size: 0.9rem;">
+                    —
+                  </span>
+                </td>
                 <td><span class="sentiment-badge" [class]="pub.polarite.toLowerCase()">{{ pub.polarite }}</span></td>
               </tr>
               <tr *ngIf="recentPublications.length === 0">
-                <td colspan="5" class="empty-state">Aucune donnée disponible.</td>
+                <td colspan="7" class="empty-state">Aucune donnée disponible.</td>
               </tr>
             </tbody>
           </table>
@@ -330,12 +401,14 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Date Publication</th>
+                <th>Date</th>
                 <th>Plateforme</th>
+                <th>Auteur</th>
                 <th>Service</th>
                 <th>Expressions</th>
+                <th>Motif Détecté</th>
                 <th>Sentiment</th>
-                <th>Date Collecte</th>
+                <th>Collecté le</th>
               </tr>
             </thead>
             <tbody>
@@ -344,13 +417,28 @@
                   {{ pub.datePublication ? (pub.datePublication | date:'dd/MM/yyyy') : 'N/A' }}
                 </td>
                 <td><span class="platform-badge" [class]="pub.plateforme?.toLowerCase()">{{ pub.plateforme }}</span></td>
+                <td style="font-size: 0.82rem; color: #334155; white-space: nowrap;">
+                  <strong>{{ pub.id ? ('Usager #' + pub.id) : 'Anonyme' }}</strong>
+                  <span *ngIf="pub.likes > 0" style="margin-left: 6px; font-size: 0.75rem; color: #ef4444;">❤️ {{ pub.likes }}</span>
+                </td>
                 <td class="service-name">{{ pub.service }}</td>
-                <td class="text-excerpt">"{{ pub.contenu }}"</td>
+                <td class="text-excerpt">
+                  "{{ pub.contenu }}"
+                  <a *ngIf="pub.urlOrigine" [href]="pub.urlOrigine" target="_blank" rel="noopener noreferrer" style="margin-left: 4px; color: #2563eb; text-decoration: none;" title="Voir le post d'origine">🔗</a>
+                </td>
+                <td>
+                  <span *ngIf="hasAspect(pub.sujet, pub.polarite)" class="aspect-badge" [ngClass]="getAspectBadgeClass(pub.sujet, pub.polarite)">
+                    {{ getAspectIcon(pub.sujet, pub.polarite) }} {{ formatSujet(pub.sujet, pub.polarite) }}
+                  </span>
+                  <span *ngIf="!hasAspect(pub.sujet, pub.polarite)" style="color: #94a3b8; font-weight: 500; font-size: 0.9rem;">
+                    —
+                  </span>
+                </td>
                 <td><span class="sentiment-badge" [class]="pub.polarite?.toLowerCase()">{{ pub.polarite }}</span></td>
                 <td style="font-size: 0.8rem; color: #94a3b8; white-space: nowrap;">{{ pub.dateCollecte | date:'dd/MM/yyyy' }}</td>
               </tr>
               <tr *ngIf="allPublications.length === 0">
-                <td colspan="6" class="empty-state">Aucune publication disponible.</td>
+                <td colspan="8" class="empty-state">Aucune publication disponible.</td>
               </tr>
             </tbody>
           </table>

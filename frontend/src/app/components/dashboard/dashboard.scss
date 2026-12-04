@@ -628,3 +628,131 @@ button:disabled {
 .btn-cancel:hover {
   background: #f1f5f9;
 }
+
+/* ─── Diagnostic des Causes d'Insatisfaction (Aspect Mining) ──── */
+.causes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.cause-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+}
+
+.cause-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cause-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #1e293b;
+}
+
+.cause-icon {
+  font-size: 1.15rem;
+}
+
+.cause-metrics {
+  font-size: 0.85rem;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.cause-count {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cause-percent {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+  &.aspect-paiement { background: linear-gradient(90deg, #f59e0b, #d97706); }
+  &.aspect-recepisse { background: linear-gradient(90deg, #8b5cf6, #7c3aed); }
+  &.aspect-serveur { background: linear-gradient(90deg, #ef4444, #dc2626); }
+  &.aspect-dossier { background: linear-gradient(90deg, #06b6d4, #0891b2); }
+  &.aspect-dates { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+  &.aspect-general { background: #94a3b8; }
+}
+
+/* ─── Aspect Badges dans les tableaux ────────────────────────── */
+.aspect-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+
+  &.aspect-paiement {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+  &.aspect-recepisse {
+    background: #f5f3ff;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+  }
+  &.aspect-serveur {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+  }
+  &.aspect-dossier {
+    background: #ecfeff;
+    color: #155e75;
+    border: 1px solid #cffafe;
+  }
+  &.aspect-dates {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+  }
+  &.aspect-general {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+  }
+  &.aspect-positif {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+  &.aspect-infos {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+  }
+}

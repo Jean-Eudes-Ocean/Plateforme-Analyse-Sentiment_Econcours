@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PublicationRepository extends JpaRepository<Publication, Long> {
@@ -40,7 +41,23 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
            "ORDER BY CAST(p.dateCollecte AS date)")
     List<Object[]> countSentimentByDate();
 
+    @Query("SELECT a.sujet, COUNT(a) FROM Publication p JOIN p.analyseSentiment a " +
+           "WHERE a.polarite = 'NEGATIF' AND a.sujet IS NOT NULL AND a.sujet != 'GENERAL' " +
+           "GROUP BY a.sujet ORDER BY COUNT(a) DESC")
+    List<Object[]> countNegativeAspects();
+
+    @Query("SELECT a.sujet, COUNT(a) FROM Publication p JOIN p.analyseSentiment a " +
+           "WHERE a.sujet IS NOT NULL GROUP BY a.sujet ORDER BY COUNT(a) DESC")
+    List<Object[]> countAllAspects();
+
     long countByAnalyseSentimentIsNotNull();
+
+    boolean existsByExternalId(String externalId);
+
+    @Query("SELECT p.externalId FROM Publication p WHERE p.externalId IN :externalIds")
+    List<String> findExistingExternalIds(@org.springframework.data.repository.query.Param("externalIds") java.util.Collection<String> externalIds);
+
+    Optional<Publication> findByExternalId(String externalId);
 
     boolean existsByContenuBrut(String contenuBrut);
 

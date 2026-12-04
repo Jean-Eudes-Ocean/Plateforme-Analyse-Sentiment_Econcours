@@ -71,11 +71,15 @@ def predict_batch(texts):
             results = resp.json().get("results", [])
             out = []
             for r in results:
-                out.append((r.get("sentiment", "NEUTRE"), float(r.get("confidence", 0.5))))
+                out.append((
+                    r.get("sentiment", "NEUTRE"),
+                    float(r.get("confidence", 0.5)),
+                    r.get("sujet", "GENERAL")
+                ))
             return out
     except Exception as e:
         print(f"\n  [WARN] Erreur NLP batch: {e} => NEUTRE par defaut")
-    return [("NEUTRE", 0.5)] * len(texts)
+    return [("NEUTRE", 0.5, "GENERAL")] * len(texts)
 
 
 SENTIMENT_MAP = {
@@ -91,27 +95,41 @@ def normalize_sentiment(raw):
     return SENTIMENT_MAP.get(raw.strip().lower(), None)
 
 
-def process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id):
+def process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id, external_ids, authors, likes_list, urls):
     nlp_results = predict_batch(texts)
     now = datetime.now()
     saved = 0
     for i, text in enumerate(texts):
         polarite   = sentiments[i] if sentiments[i] else nlp_results[i][0]
         confidence = nlp_results[i][1] if not sentiments[i] else 0.95
-        pub_date   = dates[i] if dates[i] else now  # fallback si pas de date disponible
+        sujet      = nlp_results[i][2] if len(nlp_results[i]) > 2 else "GENERAL"
+        pub_date   = dates[i] if dates[i] else now
+        ext_id     = external_ids[i]
+        author     = authors[i]
+        likes      = likes_list[i]
+        url        = urls[i]
 
         cur.execute(
-            "INSERT INTO publication (contenu_brut, plateforme, date_publication, date_collecte, eservice_id) "
-            "VALUES (%s, %s, %s, %s, %s) RETURNING id",
-            (text, platforms[i], pub_date, now, eservice_id)
+            """
+            INSERT INTO publication (external_id, contenu_brut, plateforme, auteur, likes, url_origine, date_publication, date_collecte, eservice_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (external_id) DO UPDATE SET likes = EXCLUDED.likes
+            RETURNING id
+            """,
+            (ext_id, text, platforms[i], author, likes, url, pub_date, now, eservice_id)
         )
-        pub_id = cur.fetchone()[0]
-
-        cur.execute(
-            "INSERT INTO analyse_sentiment (publication_id, polarite, score_confiance) VALUES (%s, %s, %s)",
-            (pub_id, polarite, confidence)
-        )
-        saved += 1
+        row = cur.fetchone()
+        if row:
+            pub_id = row[0]
+            cur.execute(
+                """
+                INSERT INTO analyse_sentiment (publication_id, polarite, score_confiance, sujet)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (publication_id) DO UPDATE SET sujet = EXCLUDED.sujet, polarite = EXCLUDED.polarite
+                """,
+                (pub_id, polarite, confidence, sujet)
+            )
+            saved += 1
 
     conn.commit()
     return saved
@@ -152,11 +170,13 @@ def main():
         existing = set()
         print("  OK - Base videe.\n")
     else:
-        # Charger les textes existants pour la deduplication
-        print("Chargement des textes existants (deduplication)...")
+        # Charger les IDs et textes existants pour la deduplication
+        print("Chargement des donnees existantes (deduplication)...")
+        cur.execute("SELECT external_id FROM publication WHERE external_id IS NOT NULL")
+        existing_ids = set(r[0] for r in cur.fetchall())
         cur.execute("SELECT contenu_brut FROM publication")
         existing = set(r[0] for r in cur.fetchall())
-        print(f"  {len(existing)} publication(s) deja en base.\n")
+        print(f"  {len(existing)} publication(s) ({len(existing_ids)} avec ID unique) deja en base.\n")
 
     total_imported = 0
 
@@ -168,6 +188,7 @@ def main():
 
         print(f"[Fichier] {fname}")
         texts, platforms, dates, sentiments = [], [], [], []
+        ext_ids, authors, likes_list, urls = [], [], [], []
         skipped = 0
         file_total = 0
 
@@ -178,7 +199,13 @@ def main():
                 if not text or len(text) < 5:
                     skipped += 1
                     continue
-                if text in existing:
+
+                uid = (row.get("id") or row.get("external_id") or "").strip().strip('"')
+                if not uid:
+                    import hashlib
+                    uid = hashlib.md5(text.encode("utf-8")).hexdigest()
+
+                if uid in existing_ids or text in existing:
                     skipped += 1
                     continue
 
@@ -187,6 +214,13 @@ def main():
                     platform = "facebook"
 
                 pub_date = parse_date(row.get(col_date, ""))
+                author = (row.get("author") or row.get("auteur") or "Anonyme").strip().strip('"')
+                url = (row.get("post_url") or row.get("url") or "").strip().strip('"')
+                likes = 0
+                try:
+                    likes = int(row.get("likes") or row.get("likes_count") or 0)
+                except Exception:
+                    pass
 
                 annotated = None
                 if col_sent:
@@ -196,17 +230,23 @@ def main():
                 platforms.append(platform)
                 dates.append(pub_date)
                 sentiments.append(annotated)
+                ext_ids.append(uid)
+                authors.append(author)
+                likes_list.append(likes)
+                urls.append(url)
+                existing_ids.add(uid)
                 existing.add(text)
 
                 if len(texts) >= BATCH_SIZE:
-                    n = process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id)
+                    n = process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id, ext_ids, authors, likes_list, urls)
                     file_total += n
                     total_imported += n
                     print(f"  ... {total_imported} inseres au total", end="\r")
                     texts, platforms, dates, sentiments = [], [], [], []
+                    ext_ids, authors, likes_list, urls = [], [], [], []
 
         if texts:
-            n = process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id)
+            n = process_batch(cur, conn, texts, platforms, dates, sentiments, eservice_id, ext_ids, authors, likes_list, urls)
             file_total += n
             total_imported += n
 

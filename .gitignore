@@ -43,6 +43,17 @@ sentiment-scraper/data/logs/
 
 # Cookies de session (sensibles)
 sentiment-scraper/cookies.json
+sentiment-scraper/data/cookies.json
+sentiment-scraper/data/sessions/
+
+# Installeurs et binaires trop volumineux pour GitHub (limite 100 Mo)
+*.deb
+sentiment-scraper/models/**/*.safetensors
+sentiment-scraper/models/**/*.bin
+
+# Outils locaux
+.cursor/
+.claude/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MODÈLES ML (fichiers volumineux — utiliser Git LFS si nécessaire)

@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../api.service';
 import { AuthService } from '../../auth.service';
+import { ThemeService } from '../../theme.service';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 
@@ -14,12 +15,26 @@ import { BaseChartDirective } from 'ng2-charts';
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss']
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
 
   private apiService = inject(ApiService);
   private authService = inject(AuthService);
+  public themeService = inject(ThemeService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+
+  // Statut de connexion temps réel (SSE)
+  isLiveConnected: boolean = false;
+  private sseSub: any = null;
+
+  get isDarkMode(): boolean {
+    return this.themeService.isDark();
+  }
+
+  toggleTheme() {
+    this.themeService.toggleTheme();
+    this.updateChartThemes(this.isDarkMode);
+  }
 
   // Navigation tabs
   activeTab: string = 'dashboard';
@@ -45,6 +60,9 @@ export class DashboardComponent implements OnInit {
   wordCloudData: {text: string, weight: number, fontSize?: string, color?: string}[] = [];
   wordCloudLoading: boolean = false;
   
+  // Causes d'insatisfaction détectées par NLP (Aspect Mining)
+  causesInsatisfaction: { sujet: string; label: string; count: number; percentage: number; icon: string }[] = [];
+
   recommendations: { title: string, desc: string, type: string }[] = [];
 
   // Filtres
@@ -128,6 +146,40 @@ export class DashboardComponent implements OnInit {
     });
 
     this.loadDashboardData();
+
+    // Adapter les graphiques au thème clair/sombre
+    this.themeService.isDarkMode$.subscribe(isDark => {
+      this.updateChartThemes(isDark);
+    });
+
+    // Connexion au flux temps réel SSE
+    this.connectSse();
+  }
+
+  ngOnDestroy() {
+    if (this.sseSub) {
+      this.sseSub.unsubscribe();
+    }
+  }
+
+  connectSse() {
+    try {
+      this.sseSub = this.apiService.getServerSentEvents().subscribe({
+        next: (msg: any) => {
+          this.isLiveConnected = true;
+          if (msg && msg.event === 'data_updated') {
+            this.loadDashboardData();
+          }
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.isLiveConnected = false;
+          this.cdr.markForCheck();
+        }
+      });
+    } catch (e) {
+      this.isLiveConnected = false;
+    }
   }
 
   setTab(tab: string) {
@@ -254,6 +306,12 @@ export class DashboardComponent implements OnInit {
               { label: 'Infos',    data: infData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: false, tension: 0.4, pointBackgroundColor: '#3b82f6' }
             ]
           };
+        }
+        if (data.causesInsatisfaction) {
+          this.causesInsatisfaction = data.causesInsatisfaction.map((c: any) => ({
+            ...c,
+            icon: this.getAspectIcon(c.sujet)
+          }));
         }
         this.cdr.markForCheck();
       },
@@ -442,5 +500,101 @@ export class DashboardComponent implements OnInit {
 
   getNegativeCount(): number {
     return this.stats?.sentimentGlobal?.NEGATIF || 0;
+  }
+
+  hasAspect(sujet: string, polarite?: string): boolean {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'NEUTRE') return false;
+    if (!sujet || sujet === 'GENERAL') {
+      return pol === 'NEGATIF';
+    }
+    return true;
+  }
+
+  getAspectIcon(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'POSITIF') return '✨';
+    if (pol === 'INFOS') return 'ℹ️';
+    switch (sujet) {
+      case 'PAIEMENT': return '💳';
+      case 'RECEPISSE': return '📄';
+      case 'SERVEUR_PERF': return '⚡';
+      case 'DOSSIER_CRITERES': return '📁';
+      case 'INFORMATION_DATES': return '📢';
+      default: return '⚠️';
+    }
+  }
+
+  formatSujet(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (!sujet || sujet === 'GENERAL') {
+      return pol === 'NEGATIF' ? 'Plainte générale' : '—';
+    }
+    let label = sujet;
+    switch (sujet) {
+      case 'PAIEMENT': label = 'Paiement (792F)'; break;
+      case 'RECEPISSE': label = 'Récépissé'; break;
+      case 'SERVEUR_PERF': label = 'Serveur / Lenteur'; break;
+      case 'DOSSIER_CRITERES': label = 'Dossiers / Critères'; break;
+      case 'INFORMATION_DATES': label = 'Dates / Calendrier'; break;
+      default: label = sujet;
+    }
+    if (pol === 'NEGATIF') return label;
+    if (pol === 'INFOS') return `Info : ${label}`;
+    if (pol === 'POSITIF') return `Succès : ${label}`;
+    return label;
+  }
+
+  getAspectBadgeClass(sujet: string, polarite?: string): string {
+    const pol = (polarite || '').toUpperCase();
+    if (pol === 'POSITIF') return 'aspect-positif';
+    if (pol === 'INFOS') return 'aspect-infos';
+    switch (sujet) {
+      case 'PAIEMENT': return 'aspect-paiement';
+      case 'RECEPISSE': return 'aspect-recepisse';
+      case 'SERVEUR_PERF': return 'aspect-serveur';
+      case 'DOSSIER_CRITERES': return 'aspect-dossier';
+      case 'INFORMATION_DATES': return 'aspect-dates';
+      default: return 'aspect-general';
+    }
+  }
+
+  updateChartThemes(isDark: boolean) {
+    const textColor = isDark ? '#94a3b8' : '#475569';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#e2e8f0';
+
+    if (this.pieChartOptions?.plugins?.legend?.labels) {
+      this.pieChartOptions.plugins.legend.labels.color = textColor;
+    }
+
+    if (this.barChartOptions?.scales) {
+      if (this.barChartOptions.scales['x']) {
+        this.barChartOptions.scales['x'].ticks = { color: textColor };
+        this.barChartOptions.scales['x'].grid = { color: gridColor };
+      }
+      if (this.barChartOptions.scales['y']) {
+        this.barChartOptions.scales['y'].ticks = { color: textColor };
+        this.barChartOptions.scales['y'].grid = { color: gridColor };
+      }
+    }
+    if (this.barChartOptions?.plugins?.legend?.labels) {
+      this.barChartOptions.plugins.legend.labels.color = textColor;
+    }
+
+    if (this.lineChartOptions?.scales) {
+      if (this.lineChartOptions.scales['x']) {
+        this.lineChartOptions.scales['x'].ticks = { color: textColor };
+        this.lineChartOptions.scales['x'].grid = { color: gridColor };
+      }
+      if (this.lineChartOptions.scales['y']) {
+        this.lineChartOptions.scales['y'].ticks = { color: textColor };
+        this.lineChartOptions.scales['y'].grid = { color: gridColor };
+      }
+    }
+    if (this.lineChartOptions?.plugins?.legend?.labels) {
+      this.lineChartOptions.plugins.legend.labels.color = textColor;
+    }
+
+    this.cdr.markForCheck();
   }
 }

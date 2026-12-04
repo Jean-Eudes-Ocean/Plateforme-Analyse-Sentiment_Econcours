@@ -11,113 +11,323 @@
     </div>
 
     <div class="topbar-nav">
-      <a href="/admin" class="topbar-link">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-        Tableau de Bord
-      </a>
-      <a href="/admin/utilisateurs" class="topbar-link">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-        Utilisateurs
-      </a>
-      <a href="/admin/config" class="topbar-link active">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        Configuration
-      </a>
+      <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="topbar-link">Tableau de Bord</a>
+      <a routerLink="/admin/collecte" routerLinkActive="active" class="topbar-link">Collecte</a>
+      <a routerLink="/admin/utilisateurs" routerLinkActive="active" class="topbar-link">Utilisateurs</a>
+      <a routerLink="/admin/config" routerLinkActive="active" class="topbar-link">Configuration</a>
     </div>
 
     <div class="topbar-right">
-      <!-- Pas d'action rapide ici pour config -->
+      <button class="theme-toggle-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Passer au mode clair' : 'Passer au mode sombre'">
+        <span>{{ isDarkMode ? 'Clair' : 'Sombre' }}</span>
+      </button>
+
+      <div class="user-profile" (click)="toggleUserMenu()">
+        <div class="avatar admin-avatar">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="user-info">
+          <span class="user-name">{{ adminName }}</span>
+          <span class="user-role">Admin Système ▾</span>
+        </div>
+        <div class="user-dropdown" *ngIf="showUserMenu" (click)="$event.stopPropagation()">
+          <button class="dropdown-item logout-item" (click)="logout()">Se déconnecter</button>
+        </div>
+      </div>
     </div>
   </nav>
 
   <!-- ══════════════════ PAGE CONTENT ══════════════════ -->
   <main class="page-content">
-
     <div class="page-heading">
-      <div>
-        <h1 class="page-title">Configuration de la Collecte</h1>
+      <div class="header-titles">
+        <h1 class="page-title">Configuration Collecte, Budgets & Filtrage</h1>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">
+          Sources surveillées, règles de qualification/anti-spam en base, planification automatique et plafonds Apify
+        </p>
       </div>
     </div>
 
-    <div *ngIf="error" class="error-banner" style="margin-bottom: 20px;">{{ error }}</div>
-    <div *ngIf="successMsg" class="success-banner" style="margin-bottom: 20px;">{{ successMsg }}</div>
+    <div *ngIf="error" class="error-banner" style="position: relative; top: auto; margin-bottom: 18px; border-radius: 8px;">{{ error }}</div>
+    <div *ngIf="successMsg" class="success-banner" style="margin-bottom: 18px;">{{ successMsg }}</div>
 
-    <div *ngIf="loading" style="text-align: center; padding: 40px; color: #64748b;">
-      Chargement de la configuration...
+    <!-- Bandeaux T4 / Suspension cron -->
+    <div *ngIf="configurations.length > 0 && configurations[0].budgetEpuise" class="error-banner" style="position: relative; top: auto; margin-bottom: 16px; border-radius: 8px;">
+      <span>Budget mensuel épuisé ({{ configurations[0].budgetConsommeMoisUsd | number:'1.2-2' }} $ / {{ configurations[0].budgetMensuelUsd | number:'1.2-2' }} $). Augmentez le plafond mensuel pour autoriser de nouvelles collectes.</span>
+    </div>
+    <div *ngIf="configurations.length > 0 && configurations[0].planificationSuspendue" class="error-banner" style="position: relative; top: auto; margin-bottom: 16px; border-radius: 8px; background: #fef3c7; color: #92400e; border-color: #f59e0b;">
+      <span>Planification automatique suspendue après {{ configurations[0].echecsConsecutifs }} échecs consécutifs. Cliquez sur « Collecte Désactivée » ou enregistrez avec activation pour relancer.</span>
     </div>
 
-    <!-- Configuration E-Concours unique -->
-    <div class="config-single" *ngIf="!loading && configurations.length > 0" style="max-width: 600px; margin: 0 auto;">
-      <div class="config-card card" style="padding: 24px;">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-          <h2 style="font-size: 1.25rem; font-weight: 600; margin: 0; color: var(--text-main);">Paramètres E-Concours</h2>
-          <span class="status-badge" [class.active]="configurations[0].actif" [class.inactive]="!configurations[0].actif"
-            (click)="toggleActif(configurations[0])" style="cursor: pointer;" title="Cliquer pour activer/désactiver">
-            {{ configurations[0].actif ? 'Collecte Active' : 'Collecte Inactive' }}
-          </span>
-        </div>
+    <div *ngIf="loading" style="text-align: center; padding: 60px; color: var(--text-muted);">
+      Chargement des paramètres...
+    </div>
 
-        <div class="card-body">
-          <form (ngSubmit)="saveConfig(configurations[0])">
-            <div class="form-group" style="margin-bottom: 20px;">
-              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Mots-clés (séparés par des virgules)</label>
-              <textarea
-                class="form-input"
-                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-family: inherit; resize: vertical;"
-                [(ngModel)]="configurations[0].motsCles"
-                name="motsCles"
-                rows="4"
-                required
-                [disabled]="!configurations[0].actif"
-                placeholder="ex: econcours, concours fonction publique, inscription en ligne">
-              </textarea>
+    <div *ngIf="!loading && configurations.length > 0">
+      <form (ngSubmit)="saveConfig(configurations[0])">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px;">
+
+          <!-- Carte 1 : Planification Cron -->
+          <div class="card" style="padding: 24px;">
+            <div class="card-header" style="margin-bottom: 20px;">
+              <h2>Planification Automatique (Africa/Ouagadougou)</h2>
+              <span class="status-badge" [class.active]="configurations[0].actif" [class.inactive]="!configurations[0].actif"
+                (click)="toggleActif(configurations[0])" style="cursor: pointer;">
+                {{ configurations[0].actif ? 'Planification Active' : 'Planification Désactivée' }}
+              </span>
             </div>
 
-            <div class="form-group" style="margin-bottom: 20px;">
-              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">URLs cibles (Groupes, Pages, Profils)</label>
-              <textarea
-                class="form-input"
-                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-family: inherit; resize: vertical;"
-                [(ngModel)]="configurations[0].urlsCibles"
-                name="urlsCibles"
-                rows="3"
-                [disabled]="!configurations[0].actif"
-                placeholder="ex: https://facebook.com/groups/..., https://twitter.com/...">
-              </textarea>
+            <div class="form-group">
+              <label>Fréquence proposée</label>
+              <select class="form-control" [(ngModel)]="selectedCronPreset" name="selectedCronPreset" (change)="onPresetChange(configurations[0])">
+                <option *ngFor="let preset of cronPresets" [value]="preset.value">{{ preset.label }}</option>
+                <option value="custom">Personnalisé (Cron Unix 5 champs)</option>
+              </select>
             </div>
 
-            <div class="form-group" style="margin-bottom: 24px;">
-              <label style="display: block; font-weight: 500; margin-bottom: 8px; color: var(--text-main);">Fréquence de collecte (Expression Cron)</label>
-              <input
-                type="text"
-                class="form-input"
-                style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; font-family: inherit;"
-                [(ngModel)]="configurations[0].expressionCron"
-                name="expressionCron"
-                required
-                [disabled]="!configurations[0].actif"
-                placeholder="0 0 * * 5">
-              <small style="color: #64748b; font-size: 0.8rem; display: block; margin-top: 6px;">
-                Format: minute, heure, jour, mois, jour_semaine. Par défaut: 0 0 * * 5 (Chaque vendredi à minuit).
+            <div class="form-group" *ngIf="selectedCronPreset === 'custom'">
+              <label>Expression Cron Unix (5 champs)</label>
+              <input type="text" class="form-input" [(ngModel)]="configurations[0].expressionCron" name="expressionCron" required placeholder="0 2 * * *">
+            </div>
+
+            <div style="margin-top: 14px; padding: 12px; background: var(--bg-subtle); border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.84rem;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="color: var(--text-muted);">Dernière collecte réussie :</span>
+                <strong>{{ configurations[0].derniereExecution ? (configurations[0].derniereExecution | date:'dd/MM/yyyy HH:mm') : 'Aucune' }}</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="color: var(--text-muted);">Prochain passage :</span>
+                <strong>{{ configurations[0].prochaineExecution ? (configurations[0].prochaineExecution | date:'dd/MM/yyyy HH:mm') : 'Inactif / Suspendu' }}</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between;">
+                <span style="color: var(--text-muted);">Échecs consécutifs :</span>
+                <strong>{{ configurations[0].echecsConsecutifs || 0 }} / 3</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Carte 2 : Budgets & Plafonds delta -->
+          <div class="card" style="padding: 24px;">
+            <div class="card-header" style="margin-bottom: 16px;">
+              <h2>Budgets Apify & Plafonds</h2>
+              <small style="color: var(--text-muted);">
+                {{ configurations[0].budgetConsommeMoisUsd | number:'1.2-2' }} $ / {{ configurations[0].budgetMensuelUsd | number:'1.2-2' }} $ ce mois
               </small>
             </div>
 
-            <div style="display: flex; justify-content: flex-end;">
-              <button type="submit" class="btn-primary" [disabled]="!configurations[0].actif" style="padding: 10px 20px;">
-                Enregistrer la configuration
+            <div style="height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; margin-bottom: 18px;">
+              <div [style.width.%]="budgetUsagePercent(configurations[0])"
+                [style.background]="configurations[0].budgetEpuise ? '#ef4444' : '#3b82f6'"
+                style="height: 100%; transition: width 0.3s ease;"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label>Budget mensuel (USD)</label>
+                <input type="number" step="0.5" min="0" class="form-input" [(ngModel)]="configurations[0].budgetMensuelUsd" name="budgetMensuelUsd">
+              </div>
+              <div class="form-group">
+                <label>Plafond / collecte (USD)</label>
+                <input type="number" step="0.05" min="0.05" class="form-input" [(ngModel)]="configurations[0].budgetParCollecteUsd" name="budgetParCollecteUsd">
+              </div>
+              <div class="form-group">
+                <label>Max posts / collecte</label>
+                <input type="number" min="1" class="form-input" [(ngModel)]="configurations[0].maxPostsParCollecte" name="maxPostsParCollecte">
+              </div>
+              <div class="form-group">
+                <label>Max commentaires / collecte</label>
+                <input type="number" min="1" class="form-input" [(ngModel)]="configurations[0].maxCommentairesCollecte" name="maxCommentairesCollecte">
+              </div>
+              <div class="form-group">
+                <label>Delta minimum</label>
+                <input type="number" min="1" class="form-input" [(ngModel)]="configurations[0].deltaMinimum" name="deltaMinimum">
+              </div>
+              <div class="form-group">
+                <label>Fenêtre découverte (jours)</label>
+                <input type="number" min="1" class="form-input" [(ngModel)]="configurations[0].fenetrePostsJours" name="fenetrePostsJours">
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+              <button type="submit" class="btn-primary" [disabled]="saving">
+                {{ saving ? 'Enregistrement...' : 'Enregistrer Planification & Budgets' }}
               </button>
             </div>
-          </form>
+          </div>
+        </div>
+      </form>
+
+      <!-- Carte 3 : Sources surveillées (source_collecte) -->
+      <div class="card" style="padding: 24px; margin-top: 24px;">
+        <div class="card-header" style="margin-bottom: 16px;">
+          <h2>Sources de Collecte ({{ sources.length }})</h2>
+          <small style="color: var(--text-muted);">Pages officielles actives · Groupes désactivés par défaut</small>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Type</th>
+                <th>Fournisseur</th>
+                <th>URL</th>
+                <th>État</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of sources">
+                <td><strong>{{ s.nom }}</strong></td>
+                <td>{{ s.type }}</td>
+                <td>{{ s.fournisseur }}</td>
+                <td style="font-size: 0.8rem; word-break: break-all;">{{ s.url }}</td>
+                <td>
+                  <span class="status-badge" [class.active]="s.actif" [class.inactive]="!s.actif">
+                    {{ s.actif ? 'Active' : 'Désactivée' }}
+                  </span>
+                </td>
+                <td style="white-space: nowrap;">
+                  <button type="button" class="btn-cancel" style="padding: 4px 10px; margin-right: 6px;" (click)="toggleSource(s)">
+                    {{ s.actif ? 'Désactiver' : 'Activer' }}
+                  </button>
+                  <button type="button" class="btn-danger" style="padding: 4px 10px;" (click)="removeSource(s)">Supprimer</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 110px 130px 2fr auto; gap: 10px; margin-top: 16px; align-items: end;">
+          <div>
+            <label style="font-size: 0.78rem;">Nom</label>
+            <input type="text" class="form-input" [(ngModel)]="newSource.nom" placeholder="Ex: Page Ministère">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">Type</label>
+            <select class="form-control" [(ngModel)]="newSource.type">
+              <option value="PAGE">PAGE</option>
+              <option value="GROUPE">GROUPE</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">Fournisseur</label>
+            <select class="form-control" [(ngModel)]="newSource.fournisseur">
+              <option value="APIFY">APIFY</option>
+              <option value="GRAPH_API">GRAPH_API</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">URL</label>
+            <input type="text" class="form-input" [(ngModel)]="newSource.url" placeholder="https://www.facebook.com/...">
+          </div>
+          <button type="button" class="btn-primary" (click)="addSource()" [disabled]="sourceBusy || !newSource.nom || !newSource.url">Ajouter</button>
         </div>
       </div>
-    </div>
 
+      <!-- Carte 4 : Règles de filtrage + Tester un texte -->
+      <div class="card" style="padding: 24px; margin-top: 24px;">
+        <div class="card-header" style="margin-bottom: 16px;">
+          <h2>Règles de Filtrage & Zone de Test</h2>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn-cancel" [style.fontWeight]="regleFilterPortee === 'ALL' ? '700' : '400'" (click)="regleFilterPortee = 'ALL'">Toutes ({{ regles.length }})</button>
+            <button type="button" class="btn-cancel" [style.fontWeight]="regleFilterPortee === 'POST' ? '700' : '400'" (click)="regleFilterPortee = 'POST'">Posts</button>
+            <button type="button" class="btn-cancel" [style.fontWeight]="regleFilterPortee === 'COMMENTAIRE' ? '700' : '400'" (click)="regleFilterPortee = 'COMMENTAIRE'">Commentaires</button>
+          </div>
+        </div>
+
+        <!-- Sandbox « Tester un texte » -->
+        <div style="padding: 16px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-color); margin-bottom: 20px;">
+          <h3 style="margin: 0 0 10px 0; font-size: 0.95rem;">Tester un texte contre les règles actives</h3>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch;">
+            <select class="form-control" style="width: 170px;" [(ngModel)]="testPortee">
+              <option value="COMMENTAIRE">Commentaire</option>
+              <option value="POST">Publication (Post)</option>
+            </select>
+            <input type="text" class="form-input" style="flex: 1; min-width: 240px;" [(ngModel)]="testText"
+              placeholder="Ex: Contactez-moi sur WhatsApp, mon paiement de 792 F est bloqué">
+            <button type="button" class="btn-primary" (click)="runTextTest()" [disabled]="testingText || !testText.trim()">
+              {{ testingText ? 'Test...' : 'Tester' }}
+            </button>
+          </div>
+          <div *ngIf="testResult" style="margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem;"
+            [style.background]="testResult.retenu ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'"
+            [style.color]="testResult.retenu ? '#047857' : '#b91c1c'">
+            <strong>{{ testResult.retenu ? '✅ Retenu' : '❌ Rejeté' }}</strong> — {{ testResult.motif }}
+          </div>
+        </div>
+
+        <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Portée</th>
+                <th>Action</th>
+                <th>Libellé</th>
+                <th>Motif / Regex</th>
+                <th>État</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of filteredRegles()">
+                <td>{{ r.portee }}</td>
+                <td><strong>{{ r.action }}</strong></td>
+                <td>{{ r.libelle }}</td>
+                <td style="font-family: monospace; font-size: 0.78rem; max-width: 320px; word-break: break-all;">
+                  {{ r.motif }} <span *ngIf="r.estRegex" style="color: var(--primary);">[regex]</span>
+                </td>
+                <td>
+                  <span class="status-badge" [class.active]="r.actif" [class.inactive]="!r.actif">
+                    {{ r.actif ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td style="white-space: nowrap;">
+                  <button type="button" class="btn-cancel" style="padding: 4px 8px; margin-right: 6px;" (click)="toggleRegle(r)">
+                    {{ r.actif ? 'Désactiver' : 'Activer' }}
+                  </button>
+                  <button type="button" class="btn-danger" style="padding: 4px 8px;" (click)="removeRegle(r)">Supprimer</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Ajout rapide de règle -->
+        <div style="display: grid; grid-template-columns: 130px 130px 1.2fr 1.5fr 90px auto; gap: 8px; margin-top: 16px; align-items: end;">
+          <div>
+            <label style="font-size: 0.78rem;">Portée</label>
+            <select class="form-control" [(ngModel)]="newRegle.portee">
+              <option value="POST">POST</option>
+              <option value="COMMENTAIRE">COMMENTAIRE</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">Action</label>
+            <select class="form-control" [(ngModel)]="newRegle.action">
+              <option value="INCLURE">INCLURE</option>
+              <option value="EXCLURE">EXCLURE</option>
+              <option value="SPAM">SPAM</option>
+              <option value="LONGUEUR_MIN">LONGUEUR_MIN</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">Libellé</label>
+            <input type="text" class="form-input" [(ngModel)]="newRegle.libelle" placeholder="Ex: Hors sujet">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem;">Motif</label>
+            <input type="text" class="form-input" [(ngModel)]="newRegle.motif" placeholder="mot-clé ou regex">
+          </div>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; padding-bottom: 8px;">
+            <input type="checkbox" [(ngModel)]="newRegle.estRegex"> Regex
+          </label>
+          <button type="button" class="btn-primary" (click)="addRegle()" [disabled]="regleBusy || !newRegle.motif || !newRegle.libelle">Ajouter</button>
+        </div>
+      </div>
+
+    </div>
   </main>
 </div>
